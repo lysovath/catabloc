@@ -1,0 +1,136 @@
+# CATABLOC — AI Agent & Developer Guide (`AGENT.md`)
+
+Welcome to the **Catabloc** codebase! This document outlines the project architecture, design system, coding standards, and collaborative agent workflow.
+
+---
+
+## 1. Project Overview
+
+**Catabloc** is a gamified educational platform designed to make learning algorithms and computer science fundamentals as engaging and tactile as playing classic arcade puzzle games.
+
+- **Stack**: React 19, Vite 8, Tailwind CSS v4, React Router DOM v7.
+- **Design Language**: Retro-modern arcade aesthetic (pixel cat mascot, bold typography, 3D extruded buttons with tactile click physics, stark black/white contrast).
+
+---
+
+## 2. Directory & Component Architecture
+
+The codebase follows a scalable layered component structure prepared for rapid feature expansion:
+
+```
+catabloc/
+├── frontend/
+│   ├── public/
+│   │   └── favicon.svg           # Tab icon (matching pixel cat logo)
+│   ├── src/
+│   │   ├── assets/
+│   │   │   ├── catabloc-logo.svg # Vector pixel cat mascot & brand logo
+│   │   │   └── catabloc-logo.png # High-res PNG logo
+│   │   ├── components/
+│   │   │   ├── layout/           # Persistent layout shells
+│   │   │   │   ├── Navbar.jsx    # Header with logo, links, and pill CTA
+│   │   │   │   ├── Footer.jsx    # Multi-column footer & copyright bar
+│   │   │   │   └── index.js
+│   │   │   ├── ui/               # Atomic design primitives
+│   │   │   │   ├── Button.jsx    # 3D retro arcade and pill buttons
+│   │   │   │   ├── Input.jsx     # Retro pill input with bold label
+│   │   │   │   ├── Modal.jsx     # Retro dialog with backdrop blur
+│   │   │   │   └── index.js
+│   │   │   ├── sections/         # Feature blocks & sections
+│   │   │   │   ├── HeroSection.jsx
+│   │   │   │   └── index.js
+│   │   │   └── index.js          # Main components barrel export
+│   │   ├── pages/                # Route & page-level containers
+│   │   │   ├── LandingPage.jsx   # Minimalist, full-height landing page
+│   │   │   ├── SignUpPage.jsx    # Dedicated sign-up page matching mockup
+│   │   │   ├── SignInPage.jsx    # Dedicated sign-in page matching mockup
+│   │   │   └── index.js
+│   │   ├── App.jsx               # Application root with React Router
+│   │   ├── main.jsx              # Vite React entry point
+│   │   └── index.css             # Tailwind v4 theme & button styles
+│   ├── package.json
+│   └── vite.config.js
+└── AGENT.md                      # Agent & engineering handbook
+```
+
+### Application Routes
+
+| Path | Component | Description |
+|------|-----------|-------------|
+| `/` | `LandingPage` | Minimal hero page with top Navbar, centered CTA, and Footer |
+| `/signup` | `SignUpPage` | Cat speech bubble, 4 pill inputs, 3D button, and cat ears silhouette |
+| `/signin` | `SignInPage` | Cat speech bubble, 2 pill inputs (Email, Password), and 3D button |
+
+### Import Conventions
+
+Components expose barrel exports (`index.js`) at each level. Prefer clean named imports:
+```javascript
+// Layered imports
+import { Navbar, Footer } from '@/components/layout'
+import { Button, Input, Modal } from '@/components/ui'
+import { HeroSection } from '@/components/sections'
+import { LandingPage, SignUpPage, SignInPage } from '@/pages'
+
+// Or root barrel import
+import { Navbar, Footer, Button, Input, Modal, HeroSection } from '@/components'
+```
+
+---
+
+## 3. Design System & Theme Configuration
+
+Theme tokens are declared in `frontend/src/index.css` via the native Tailwind CSS v4 `@theme` directive:
+
+### 3.1 Colors
+- `--color-brand-blue`: `#0c02dd` (Primary cobalt arcade blue)
+- `--color-brand-blue-hover`: `#160be8` (Interactive hover state)
+- `--color-brand-blue-shadow`: `#06006e` (Deep 3D bottom bevel shadow)
+- `--color-brand-black`: `#000000` (Stark navbar & footer background)
+
+### 3.2 Typography
+Loaded via Google Fonts in `frontend/index.html`:
+- **`Silkscreen`** (`font-retro`): Arcade/pixel font used for buttons, badges, and accents.
+- **`Inter`** (`font-sans`): Clean, modern sans-serif for body copy, titles, and navigation.
+
+### 3.3 Tactile Button Mechanics
+The 3D buttons mimic physical arcade push buttons:
+- **Default State**: Elevated with an extruded bottom shadow (`box-shadow: 0 10px 0 0 #06006e`).
+- **Active State (`:active`)**: Depresses downwards (`translateY(8px)`) while flattening the shadow (`box-shadow: 0 2px 0 0 #06006e`) for a satisfying click response.
+
+### 3.4 Pixel Art Rendering
+When rendering pixel art graphics (such as the cat mascot), always use:
+```jsx
+<img className="[image-rendering:pixelated]" ... />
+```
+This prevents browsers from applying bilinear anti-aliasing blur when scaling.
+
+---
+
+## 4. Engineering Standards & Workflows
+
+### 4.1 Development Scripts
+Run all commands inside the `frontend/` directory:
+```bash
+npm run dev      # Start local development server
+npm run build    # Compile production build with Vite
+npm run lint     # Run ESLint validation
+npm run preview  # Preview the production build
+```
+
+### 4.2 Quality Assurance Checklist
+Before concluding any task:
+1. Ensure `npm run lint` exits with **0 errors**.
+2. Ensure `npm run build` succeeds without bundle or compilation warnings.
+3. Preserve all existing docstrings, prop descriptions, and comments.
+
+---
+
+## 5. Agent Collaboration & The `/grill-me` Protocol
+
+When building new features or refactoring, agents should adopt the interactive `/grill-me` alignment flow:
+
+1. **Understand First**: Interview the user down each branch of the design tree (Scope → Architecture → Styling → Interactivity).
+2. **One Question at a Time**: Use the `ask_question` tool with clear, formatted choices and prefix your recommended answer with `(Recommended)`.
+3. **Explore Before Asking**: Check the codebase first; do not ask questions that can be answered by viewing files or checking dependencies.
+4. **Confirm Plan**: Provide a comprehensive bulleted summary before writing code.
+5. **Verify**: Always build and lint the project before reporting back to the user.
