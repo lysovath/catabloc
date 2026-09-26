@@ -1,29 +1,35 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import Button from '../ui/Button'
 import catLogo from '../../assets/catabloc-logo.svg'
 
 /**
- * Reusable Navbar component matching the Catabloc mockup
+ * Reusable Navbar component with dark theme (#0D0D0D),
+ * glowing bottom border using the brand theme blue, pixel typography,
+ * and 3D arcade CTA button anchored strictly within the theme color palette.
  *
  * @param {Object} props
  * @param {Array<{ label: string, href: string }>} [props.links] - Navigation links
+ * @param {boolean} [props.showLinks=true] - Whether to show navigation links
  * @param {string} [props.brandName='CATABLOC'] - Brand title
  * @param {string} [props.logoSrc] - Optional logo override
- * @param {string} [props.signUpText='sign up'] - Sign up button label
+ * @param {string} [props.signUpText='SIGN UP'] - Sign up button label
  * @param {string} [props.signUpHref='/signup'] - Route for sign up button
+ * @param {boolean} [props.showSignUp=true] - Whether to display the sign up button
  * @param {() => void} [props.onSignUp] - Optional click handler for sign up button
  * @param {string} [props.className=''] - Additional class overrides
  */
 export default function Navbar({
   links = [
-    { label: 'learn', href: '#learn' },
-    { label: 'class', href: '#class' },
+    { label: 'Learn', href: '#learn' },
+    { label: 'Classes', href: '#classes' },
+    { label: 'About', href: '#about' },
   ],
+  showLinks = true,
   brandName = 'CATABLOC',
   logoSrc = catLogo,
-  signUpText = 'sign up',
+  signUpText = 'SIGN UP',
   signUpHref = '/signup',
+  showSignUp = true,
   onSignUp,
   className = '',
 }) {
@@ -38,14 +44,18 @@ export default function Navbar({
     }
   }
 
+  const hasLinks = showLinks && links && links.length > 0
+
   return (
-    <header className={`bg-black text-white w-full sticky top-0 z-50 ${className}`}>
+    <header
+      className={`bg-[#0D0D0D] text-white w-full sticky top-0 z-50 border-b border-brand-blue/60 shadow-[0_4px_20px_rgba(12,2,221,0.25)] ${className}`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Brand Logo & Title */}
+          {/* Left: Pixel Art Cat Logo & Bold Pixel Text "CATABLOC" */}
           <Link
             to="/"
-            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity select-none group"
+            className="flex items-center gap-3 hover:opacity-95 transition-opacity select-none group"
           >
             {logoSrc && (
               <img
@@ -54,88 +64,96 @@ export default function Navbar({
                 className="w-8 h-8 object-contain [image-rendering:pixelated] group-hover:scale-105 transition-transform"
               />
             )}
-            <span className="font-black text-lg tracking-wider uppercase font-sans">
+            <span className="font-retro font-bold text-lg md:text-xl tracking-wider uppercase text-white group-hover:text-blue-400 transition-colors group-hover:drop-shadow-[0_0_12px_rgba(12,2,221,0.7)]">
               {brandName}
             </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-10">
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-gray-200 hover:text-white font-sans text-sm lowercase tracking-wide transition-colors hover:underline underline-offset-4 decoration-2 decoration-brand-blue"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+          {/* Right: Navigation Links with Pixel Font & Theme Blue Hover Glow */}
+          {hasLinks && (
+            <nav className="hidden md:flex items-center gap-8 lg:gap-10">
+              {links.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="font-retro text-xs md:text-sm text-gray-300 hover:text-blue-400 tracking-wider transition-all duration-200 hover:drop-shadow-[0_0_10px_rgba(12,2,221,0.8)]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )}
 
-          {/* Desktop CTA Button */}
-          <div className="hidden sm:flex items-center">
-            <Button
-              variant="pill"
-              size="sm"
-              onClick={handleSignUpClick}
-              className="lowercase font-retro text-xs px-5 py-1.5"
-            >
-              {signUpText}
-            </Button>
-          </div>
-
-          {/* Mobile Hamburger / Menu toggle */}
-          <div className="flex items-center gap-3 sm:hidden">
-            <Button
-              variant="pill"
-              size="sm"
-              onClick={handleSignUpClick}
-              className="lowercase font-retro text-[10px] px-3 py-1"
-            >
-              {signUpText}
-            </Button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-md text-gray-400 hover:text-white hover:bg-neutral-900 focus:outline-none"
-              aria-label="Toggle navigation menu"
-            >
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+          {/* CTA Button: Retro 3D Arcade Button Styled within Brand Theme Blue */}
+          {showSignUp && (
+            <div className="hidden sm:flex items-center">
+              <button
+                type="button"
+                onClick={handleSignUpClick}
+                className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-5 py-2 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e] active:translate-y-[2px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
               >
-                {mobileMenuOpen ? (
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                ) : (
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                )}
-              </svg>
-            </button>
-          </div>
+                {signUpText}
+              </button>
+            </div>
+          )}
+
+          {/* Mobile Actions / Hamburger */}
+          {(showSignUp || hasLinks) && (
+            <div className="flex items-center gap-3 sm:hidden">
+              {showSignUp && (
+                <button
+                  type="button"
+                  onClick={handleSignUpClick}
+                  className="font-retro text-[10px] font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_3px_0_#06006e] active:translate-y-[1px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
+                >
+                  {signUpText}
+                </button>
+              )}
+              {hasLinks && (
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="p-2 rounded-xs text-gray-300 hover:text-blue-400 hover:bg-[#1a1a1a] border border-transparent hover:border-brand-blue/50 focus:outline-none transition-colors"
+                  aria-label="Toggle navigation menu"
+                >
+                  <svg
+                    className="h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    {mobileMenuOpen ? (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    ) : (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 6h16M4 12h16M4 18h16"
+                      />
+                    )}
+                  </svg>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Mobile Menu Drawer */}
-      {mobileMenuOpen && (
-        <div className="sm:hidden border-t border-neutral-800 bg-neutral-950 px-4 pt-3 pb-4 space-y-2">
+      {hasLinks && mobileMenuOpen && (
+        <div className="sm:hidden border-t border-brand-blue/40 bg-[#0D0D0D] px-4 pt-3 pb-5 space-y-3">
           {links.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-md text-base font-sans text-gray-300 hover:text-white hover:bg-neutral-900 lowercase"
+              className="block px-3 py-2 rounded-xs font-retro text-xs text-gray-300 hover:text-blue-400 hover:bg-[#171717] tracking-wider transition-colors"
             >
               {link.label}
             </a>

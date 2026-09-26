@@ -35,6 +35,7 @@ catabloc/
 │   │   │   │   ├── Button.jsx    # 3D retro arcade and pill buttons
 │   │   │   │   ├── Input.jsx     # Retro pill input with bold label
 │   │   │   │   ├── Modal.jsx     # Retro dialog with backdrop blur
+│   │   │   │   ├── CatDialogue.jsx # Cat mascot with neo-brutalist speech tail
 │   │   │   │   └── index.js
 │   │   │   ├── sections/         # Feature blocks & sections
 │   │   │   │   ├── HeroSection.jsx
@@ -58,8 +59,8 @@ catabloc/
 | Path | Component | Description |
 |------|-----------|-------------|
 | `/` | `LandingPage` | Minimal hero page with top Navbar, centered CTA, and Footer |
-| `/signup` | `SignUpPage` | Cat speech bubble, 4 pill inputs, 3D button, and cat ears silhouette |
-| `/signin` | `SignInPage` | Cat speech bubble, 2 pill inputs (Email, Password), and 3D button |
+| `/signup` | `SignUpPage` | Neo-brutalist card, cat speech bubble, 4 pill inputs, and peeking cat mascot |
+| `/signin` | `SignInPage` | Neo-brutalist card, cat speech bubble, 2 pill inputs (Email, Password) |
 
 ### Import Conventions
 
@@ -67,12 +68,12 @@ Components expose barrel exports (`index.js`) at each level. Prefer clean named 
 ```javascript
 // Layered imports
 import { Navbar, Footer } from '@/components/layout'
-import { Button, Input, Modal } from '@/components/ui'
+import { Button, Input, Modal, CatDialogue } from '@/components/ui'
 import { HeroSection } from '@/components/sections'
 import { LandingPage, SignUpPage, SignInPage } from '@/pages'
 
 // Or root barrel import
-import { Navbar, Footer, Button, Input, Modal, HeroSection } from '@/components'
+import { Navbar, Footer, Button, Input, Modal, CatDialogue, HeroSection } from '@/components'
 ```
 
 ---
@@ -103,6 +104,12 @@ When rendering pixel art graphics (such as the cat mascot), always use:
 <img className="[image-rendering:pixelated]" ... />
 ```
 This prevents browsers from applying bilinear anti-aliasing blur when scaling.
+
+### 3.5 Navbar Theme Consistency
+The global header ([Navbar.jsx](file:///mnt/e/Uni/catabloc/frontend/src/components/layout/Navbar.jsx)) is strictly anchored to the brand theme palette:
+- **Background**: `#0D0D0D` with a subtle glowing bottom border using the brand theme blue (`border-b border-brand-blue/60 shadow-[0_4px_20px_rgba(12,2,221,0.25)]`).
+- **Typography**: Pixel font (`Silkscreen`) for brand title and navigation links with brand blue hover glow (`hover:text-blue-400 hover:drop-shadow-[0_0_10px_rgba(12,2,221,0.8)]`).
+- **Arcade CTA**: 3D extruded button with sharp corners (`rounded-xs`), solid black borders (`border-2 border-black`), and the brand blue theme color (`bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e]`).
 
 ---
 

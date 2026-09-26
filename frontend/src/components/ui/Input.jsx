@@ -1,5 +1,5 @@
 /**
- * Reusable retro-styled Input primitive matching the Catabloc auth design
+ * Reusable retro neo-brutalist Input primitive matching Catabloc theme
  *
  * @param {Object} props
  * @param {string} props.label - Field label in retro font
@@ -32,7 +32,7 @@ export default function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="block font-retro font-bold text-lg md:text-xl text-black mb-2 tracking-wide"
+          className="block font-retro font-bold text-sm sm:text-base text-black mb-1.5 tracking-wide"
         >
           {label}
         </label>
@@ -46,15 +46,15 @@ export default function Input({
           onChange={onChange}
           placeholder={placeholder}
           required={required}
-          className={`w-full rounded-full border-2 border-[#12007a] bg-white px-6 py-3 text-sm md:text-base font-sans text-gray-900 placeholder:font-retro placeholder:text-gray-400 placeholder:text-xs placeholder:uppercase focus:outline-none focus:ring-2 focus:ring-brand-blue/40 focus:border-brand-blue transition-all duration-150 ${
-            error ? 'border-red-500 focus:ring-red-200' : ''
+          className={`w-full rounded-md border-2 border-black bg-white px-4 py-2.5 sm:px-5 sm:py-3 text-sm sm:text-base font-sans font-medium text-black placeholder:font-retro placeholder:text-gray-600 placeholder:text-xs placeholder:uppercase shadow-[4px_4px_0px_#000] focus:outline-none focus:border-black focus:shadow-[2px_2px_0px_#000] focus:translate-x-[2px] focus:translate-y-[2px] transition-all duration-100 ${
+            error ? 'border-red-600' : ''
           } ${inputClassName}`}
           {...props}
         />
       </div>
 
       {error && (
-        <p className="mt-1.5 text-xs text-red-600 font-retro pl-4">
+        <p className="mt-1.5 text-xs text-red-600 font-retro font-bold">
           {error}
         </p>
       )}

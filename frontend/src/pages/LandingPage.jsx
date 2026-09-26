@@ -20,10 +20,11 @@ export default function LandingPage() {
       {/* Top Navbar */}
       <Navbar
         links={[
-          { label: 'learn', href: '#learn' },
-          { label: 'class', href: '#class' },
+          { label: 'Learn', href: '#learn' },
+          { label: 'Classes', href: '#classes' },
+          { label: 'About', href: '#about' },
         ]}
-        signUpText="sign up"
+        signUpText="SIGN UP"
         signUpHref="/signup"
       />
 
