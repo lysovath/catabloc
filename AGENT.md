@@ -19,6 +19,23 @@ The codebase follows a scalable layered component structure prepared for rapid f
 
 ```
 catabloc/
+├── backend/                      # NestJS TypeScript backend
+│   ├── prisma/
+│   │   └── schema.prisma         # Prisma schema (PostgreSQL datasource, Role enum, User model)
+│   ├── src/
+│   │   ├── prisma/               # Global Prisma database access
+│   │   │   ├── prisma.service.ts # PrismaClient lifecycle hooks
+│   │   │   ├── prisma.module.ts  # @Global() Prisma module
+│   │   │   └── index.ts          # Barrel export
+│   │   ├── app.controller.ts     # Root controller
+│   │   ├── app.module.ts         # Root module with ObserveModule & PrismaModule
+│   │   ├── app.service.ts        # Root service
+│   │   ├── observe.ts            # @nestjs/observe module & instrumentation factory
+│   │   └── main.ts               # Application entry point with ObserveInstrument
+│   ├── test/                     # E2E test suite
+│   ├── nest-cli.json             # Nest CLI configuration
+│   ├── package.json              # Backend dependencies & scripts
+│   └── tsconfig.json             # TypeScript configuration
 ├── frontend/
 │   ├── public/
 │   │   └── favicon.svg           # Tab icon (matching pixel cat logo)
@@ -116,7 +133,7 @@ The global header ([Navbar.jsx](file:///mnt/e/Uni/catabloc/frontend/src/componen
 ## 4. Engineering Standards & Workflows
 
 ### 4.1 Development Scripts
-Run all commands inside the `frontend/` directory:
+**Frontend (`frontend/`)**:
 ```bash
 npm run dev      # Start local development server
 npm run build    # Compile production build with Vite
@@ -124,7 +141,25 @@ npm run lint     # Run ESLint validation
 npm run preview  # Preview the production build
 ```
 
-### 4.2 Quality Assurance Checklist
+**Backend (`backend/`)**:
+```bash
+npm run start:dev     # Start NestJS in watch/development mode
+npm run build         # Compile TypeScript build
+npm run lint          # Run Oxlint validation
+npm test              # Run Vitest unit tests
+npm run test:e2e      # Run end-to-end tests
+npx prisma generate   # Generate Prisma Client types
+npx prisma db push    # Push schema changes to database
+npx prisma studio     # Open Prisma Studio web GUI
+```
+
+### 4.2 Backend Observability (`@nestjs/observe`)
+The backend is instrumented with `@nestjs/observe` for full request tracing, error fingerprinting, and runtime metrics without manual span wiring:
+- **`observe.ts`**: Creates and exports `ObserveModule` and `ObserveInstrument`.
+- **`app.module.ts`**: Registers `ObserveModule.forRoot(...)` reading `APP_KEY` and `APP_SECRET` from environment variables.
+- **`main.ts`**: Boots `NestFactory.create` with `{ instrument: ObserveInstrument }`.
+
+### 4.3 Quality Assurance Checklist
 Before concluding any task:
 1. Ensure `npm run lint` exits with **0 errors**.
 2. Ensure `npm run build` succeeds without bundle or compilation warnings.
