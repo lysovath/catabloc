@@ -14,16 +14,19 @@ enum Role {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  username     String   @unique
-  passwordHash String
-  role         Role     @default(STUDENT)
-  xp           Int      @default(0)
-  streak       Int      @default(0)
-  level        Int      @default(1)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                        Int       @id @default(autoincrement())
+  email                     String    @unique
+  username                  String    @unique
+  passwordHash              String
+  role                      Role      @default(STUDENT)
+  isEmailVerified           Boolean   @default(false)
+  verificationCode          String?
+  verificationCodeExpiresAt DateTime?
+  xp                        Int       @default(0)
+  streak                    Int       @default(0)
+  level                     Int       @default(1)
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
 
   @@map("users")
 }

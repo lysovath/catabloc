@@ -4,6 +4,9 @@ import { AppService } from './app.service.js';
 import { ObserveModule } from './observe.js';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/index.js';
+import { UsersModule } from './users/index.js';
+import { MailModule } from './mail/index.js';
+import { AuthModule } from './auth/index.js';
 
 @Module({
   imports: [
@@ -16,6 +19,9 @@ import { PrismaModule } from './prisma/index.js';
       appSecret: process.env.APP_SECRET ?? process.env.OBSERVE_APP_SECRET ?? '',
     }),
     PrismaModule,
+    UsersModule,
+    MailModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

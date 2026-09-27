@@ -1,0 +1,85 @@
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Resend } from 'resend';
+
+@Injectable()
+export class MailService {
+  private readonly logger = new Logger(MailService.name);
+  private resend: Resend | null = null;
+  private readonly mailFrom: string;
+
+  constructor(private readonly configService: ConfigService) {
+    const apiKey = this.configService.get<string>('RESEND_API_KEY');
+    this.mailFrom =
+      this.configService.get<string>('MAIL_FROM') ||
+      'Catabloc <onboarding@resend.dev>';
+
+    if (apiKey) {
+      this.resend = new Resend(apiKey);
+    }
+  }
+
+  generateOtp(): string {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+  }
+
+  async sendVerificationOtp(
+    email: string,
+    username: string,
+    otp: string,
+  ): Promise<void> {
+    if (!this.resend) {
+      this.logger.error(
+        'RESEND_API_KEY is not configured in environment variables',
+      );
+      throw new InternalServerErrorException(
+        'Email service is not configured. Please set RESEND_API_KEY in your environment.',
+      );
+    }
+
+    try {
+      const { data, error } = await this.resend.emails.send({
+        from: this.mailFrom,
+        to: email,
+        subject: `[Catabloc] Your verification code is ${otp}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 2px solid #000; border-radius: 12px; background-color: #ffffff;">
+            <h1 style="color: #0c02dd; margin-top: 0;">CATABLOC</h1>
+            <p style="font-size: 16px; color: #333;">Hey <strong>${username}</strong>,</p>
+            <p style="font-size: 15px; color: #555;">Welcome to Catabloc! Please enter the 6-digit verification code below to verify your account and begin your arcade coding quest:</p>
+            <div style="background-color: #f3f4f6; border: 2px dashed #0c02dd; border-radius: 8px; padding: 16px; text-align: center; margin: 24px 0;">
+              <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #0c02dd;">${otp}</span>
+            </div>
+            <p style="font-size: 13px; color: #888;">This code will expire in 15 minutes. If you did not register for Catabloc, you can safely ignore this email.</p>
+          </div>
+        `,
+        text: `Welcome to Catabloc, ${username}!\n\nYour 6-digit verification code is: ${otp}\n\nThis code will expire in 15 minutes.`,
+      });
+
+      if (error) {
+        this.logger.error(
+          `Resend API error sending email to ${email}: ${JSON.stringify(error)}`,
+        );
+        throw new InternalServerErrorException(
+          `Failed to send verification email: ${error.message}`,
+        );
+      }
+
+      this.logger.log(
+        `Verification email successfully sent to ${email} (ID: ${data?.id})`,
+      );
+    } catch (err) {
+      if (err instanceof InternalServerErrorException) {
+        throw err;
+      }
+      this.logger.error(`Error sending email to ${email}`, err);
+      throw new InternalServerErrorException(
+        'Failed to send verification email',
+      );
+    }
+  }
+}
