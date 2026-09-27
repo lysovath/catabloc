@@ -6,12 +6,23 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class SignUpDto {
+  @ApiProperty({
+    description: 'Unique email address for account communication and verification',
+    example: 'retrocat@catabloc.com',
+  })
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @IsNotEmpty({ message: 'Email is required' })
   email!: string;
 
+  @ApiProperty({
+    description: 'Unique display username (letters, numbers, dashes, underscores)',
+    example: 'pixel_coder',
+    minLength: 3,
+    maxLength: 30,
+  })
   @IsString({ message: 'Username must be a string' })
   @IsNotEmpty({ message: 'Username is required' })
   @MinLength(3, { message: 'Username must be at least 3 characters long' })
@@ -21,6 +32,12 @@ export class SignUpDto {
   })
   username!: string;
 
+  @ApiProperty({
+    description: 'Account password (minimum 8 characters, at least 1 letter and 1 number)',
+    example: 'ArcadeMaster2026',
+    minLength: 8,
+    maxLength: 128,
+  })
   @IsString({ message: 'Password must be a string' })
   @IsNotEmpty({ message: 'Password is required' })
   @MinLength(8, { message: 'Password must be at least 8 characters long' })
