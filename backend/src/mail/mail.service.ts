@@ -82,4 +82,40 @@ export class MailService {
       );
     }
   }
+
+  async sendAccountExistsNotification(
+    email: string,
+    username: string,
+  ): Promise<void> {
+    if (!this.resend) {
+      this.logger.warn(
+        'RESEND_API_KEY is not configured; skipping account exists notification email.',
+      );
+      return;
+    }
+
+    try {
+      await this.resend.emails.send({
+        from: this.mailFrom,
+        to: email,
+        subject: '[Catabloc] Notice: Attempted registration with your email',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 2px solid #000; border-radius: 12px; background-color: #ffffff;">
+            <h1 style="color: #0c02dd; margin-top: 0;">CATABLOC</h1>
+            <p style="font-size: 16px; color: #333;">Hey <strong>${username}</strong>,</p>
+            <p style="font-size: 15px; color: #555;">Someone recently entered your email address to register an account on Catabloc.</p>
+            <p style="font-size: 15px; color: #555;">Since you already have an active, verified Catabloc account, no new account was created and your existing account remains secure.</p>
+            <p style="font-size: 14px; color: #333;">If this was you, you can sign in directly with your existing password. If this was not you, you can safely ignore this email.</p>
+          </div>
+        `,
+        text: `Hey ${username},\n\nSomeone recently tried to register a Catabloc account with your email. Since you already have an active account, no action was taken.\n\nIf this was you, please sign in. If not, you can safely ignore this email.`,
+      });
+      this.logger.log(`Account exists notice sent to ${email}`);
+    } catch (err) {
+      this.logger.error(
+        `Error sending account exists notification to ${email}`,
+        err,
+      );
+    }
+  }
 }

@@ -5,8 +5,11 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Request, Response, CookieOptions } from 'express';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -28,6 +31,15 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import type { SanitizedUser } from '../users/index.js';
 
+const REFRESH_COOKIE_NAME = 'refreshToken';
+const REFRESH_COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+};
+
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
@@ -42,7 +54,8 @@ export class AuthController {
   })
   @ApiResponse({
     status: 201,
-    description: 'Registration successful. 6-digit OTP code dispatched.',
+    description:
+      'Registration request processed. If the email is eligible, a 6-digit OTP code is dispatched.',
     type: SignUpResponseDto,
   })
   @ApiResponse({
@@ -51,7 +64,7 @@ export class AuthController {
   })
   @ApiResponse({
     status: 409,
-    description: 'Email already registered or username already taken.',
+    description: 'Username already taken by another account.',
   })
   async signUp(@Body() signUpDto: SignUpDto): Promise<SignUpResponseDto> {
     return this.authService.signUp(signUpDto);
@@ -129,8 +142,66 @@ export class AuthController {
     status: 403,
     description: 'Forbidden: Email not verified yet.',
   })
-  async signIn(@Body() signInDto: SignInDto): Promise<SignInResponseDto> {
-    return this.authService.signIn(signInDto);
+  async signIn(
+    @Body() signInDto: SignInDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResponseDto> {
+    const result = await this.authService.signIn(signInDto);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    return {
+      accessToken: result.accessToken,
+      user: result.user,
+    };
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Refresh access token using httpOnly refreshToken cookie',
+    description:
+      'Validates the refresh token stored in httpOnly cookie and issues a new access token and rotated refresh token cookie.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Tokens refreshed successfully.',
+    type: SignInResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid, expired, or missing refresh token.',
+  })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResponseDto> {
+    const refreshToken = (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE_NAME];
+    const result = await this.authService.refreshTokens(refreshToken);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    return {
+      accessToken: result.accessToken,
+      user: result.user,
+    };
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Log out current session',
+    description: 'Clears the refreshToken httpOnly cookie.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Logged out successfully.',
+    type: MessageResponseDto,
+  })
+  logout(@Res({ passthrough: true }) res: Response): MessageResponseDto {
+    res.clearCookie(REFRESH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+    return { message: 'Logged out successfully.' };
   }
 
   @UseGuards(JwtAuthGuard)

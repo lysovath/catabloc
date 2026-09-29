@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -16,7 +15,6 @@ import {
   VerifyEmailDto,
   ResendCodeDto,
 } from './dto/index.js';
-import type { JwtPayload } from './strategies/jwt.strategy.js';
 
 @Injectable()
 export class AuthService {
@@ -26,12 +24,59 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async signUp(signUpDto: SignUpDto): Promise<{ message: string; email: string }> {
+  async signUp(
+    signUpDto: SignUpDto,
+  ): Promise<{ message: string; email: string }> {
+    const genericSuccess = {
+      message:
+        'If this email is eligible for registration, a verification code has been sent to your email.',
+      email: signUpDto.email.toLowerCase().trim(),
+    };
+
     const existingEmail = await this.usersService.findByEmail(signUpDto.email);
-    if (existingEmail) {
-      throw new ConflictException('Email is already registered');
+
+    // Case 1: Account already exists and is verified
+    // Anti-enumeration: Do not disclose existence; notify real owner by email
+    if (existingEmail && existingEmail.isEmailVerified) {
+      await this.mailService.sendAccountExistsNotification(
+        existingEmail.email,
+        existingEmail.username,
+      );
+      return genericSuccess;
     }
 
+    // Case 2: Account exists but is unverified (re-registration flow)
+    if (existingEmail && !existingEmail.isEmailVerified) {
+      if (signUpDto.username.trim() !== existingEmail.username) {
+        const existingUsername = await this.usersService.findByUsername(
+          signUpDto.username,
+        );
+        if (existingUsername && existingUsername.id !== existingEmail.id) {
+          throw new ConflictException('Username is already taken');
+        }
+      }
+
+      const passwordHash = await bcrypt.hash(signUpDto.password, 10);
+      const verificationCode = this.mailService.generateOtp();
+      const verificationCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      await this.usersService.updateUnverifiedUser(existingEmail.id, {
+        username: signUpDto.username,
+        passwordHash,
+        verificationCode,
+        verificationCodeExpiresAt,
+      });
+
+      await this.mailService.sendVerificationOtp(
+        existingEmail.email,
+        signUpDto.username.trim(),
+        verificationCode,
+      );
+
+      return genericSuccess;
+    }
+
+    // Case 3: Completely new email
     const existingUsername = await this.usersService.findByUsername(
       signUpDto.username,
     );
@@ -41,7 +86,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(signUpDto.password, 10);
     const verificationCode = this.mailService.generateOtp();
-    const verificationCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    const verificationCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     const user = await this.usersService.create({
       email: signUpDto.email,
@@ -58,11 +103,7 @@ export class AuthService {
       verificationCode,
     );
 
-    return {
-      message:
-        'Registration successful. Please check your email for your 6-digit verification code.',
-      email: user.email,
-    };
+    return genericSuccess;
   }
 
   async verifyEmail(
@@ -70,7 +111,7 @@ export class AuthService {
   ): Promise<{ message: string }> {
     const user = await this.usersService.findByEmail(verifyEmailDto.email);
     if (!user) {
-      throw new NotFoundException('Account not found');
+      throw new BadRequestException('Invalid or expired verification request');
     }
 
     if (user.isEmailVerified) {
@@ -103,13 +144,14 @@ export class AuthService {
   async resendCode(
     resendCodeDto: ResendCodeDto,
   ): Promise<{ message: string }> {
-    const user = await this.usersService.findByEmail(resendCodeDto.email);
-    if (!user) {
-      throw new NotFoundException('No account found with this email');
-    }
+    const genericSuccess = {
+      message:
+        'If an unverified account exists for this email, a new 6-digit verification code has been sent.',
+    };
 
-    if (user.isEmailVerified) {
-      throw new BadRequestException('Email is already verified');
+    const user = await this.usersService.findByEmail(resendCodeDto.email);
+    if (!user || user.isEmailVerified) {
+      return genericSuccess;
     }
 
     const newOtp = this.mailService.generateOtp();
@@ -122,14 +164,34 @@ export class AuthService {
       newOtp,
     );
 
-    return {
-      message: 'A new 6-digit verification code has been sent to your email.',
+    return genericSuccess;
+  }
+
+  async generateTokens(user: { id: number; email: string; role: string }) {
+    const accessPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      type: 'access' as const,
     };
+
+    const refreshPayload = {
+      sub: user.id,
+      email: user.email,
+      type: 'refresh' as const,
+    };
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(accessPayload, { expiresIn: '15m' }),
+      this.jwtService.signAsync(refreshPayload, { expiresIn: '7d' }),
+    ]);
+
+    return { accessToken, refreshToken };
   }
 
   async signIn(
     signInDto: SignInDto,
-  ): Promise<{ accessToken: string; user: SanitizedUser }> {
+  ): Promise<{ accessToken: string; refreshToken: string; user: SanitizedUser }> {
     const user = await this.usersService.findByEmail(signInDto.email);
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
@@ -149,17 +211,46 @@ export class AuthService {
       );
     }
 
-    const payload: JwtPayload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    };
-
-    const accessToken = await this.jwtService.signAsync(payload);
+    const { accessToken, refreshToken } = await this.generateTokens(user);
 
     return {
       accessToken,
+      refreshToken,
       user: this.usersService.sanitize(user),
     };
+  }
+
+  async refreshTokens(
+    refreshToken?: string,
+  ): Promise<{ accessToken: string; refreshToken: string; user: SanitizedUser }> {
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token is required');
+    }
+
+    try {
+      const payload = await this.jwtService.verifyAsync<{
+        sub: number;
+        email: string;
+        type?: string;
+      }>(refreshToken);
+
+      if (payload.type !== 'refresh') {
+        throw new UnauthorizedException('Invalid token type');
+      }
+
+      const user = await this.usersService.findById(payload.sub);
+      if (!user) {
+        throw new UnauthorizedException('User account no longer exists');
+      }
+
+      const tokens = await this.generateTokens(user);
+
+      return {
+        ...tokens,
+        user: this.usersService.sanitize(user),
+      };
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
   }
 }

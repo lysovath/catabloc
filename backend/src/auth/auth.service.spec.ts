@@ -12,6 +12,7 @@ describe('AuthService', () => {
     findByEmail: ReturnType<typeof vi.fn>;
     findByUsername: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    updateUnverifiedUser: ReturnType<typeof vi.fn>;
     markEmailAsVerified: ReturnType<typeof vi.fn>;
     setVerificationCode: ReturnType<typeof vi.fn>;
     sanitize: ReturnType<typeof vi.fn>;
@@ -19,9 +20,11 @@ describe('AuthService', () => {
   let mailService: {
     generateOtp: ReturnType<typeof vi.fn>;
     sendVerificationOtp: ReturnType<typeof vi.fn>;
+    sendAccountExistsNotification: ReturnType<typeof vi.fn>;
   };
   let jwtService: {
     signAsync: ReturnType<typeof vi.fn>;
+    verifyAsync: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
@@ -29,6 +32,7 @@ describe('AuthService', () => {
       findByEmail: vi.fn(),
       findByUsername: vi.fn(),
       create: vi.fn(),
+      updateUnverifiedUser: vi.fn(),
       markEmailAsVerified: vi.fn(),
       setVerificationCode: vi.fn(),
       sanitize: vi.fn((u) => {
@@ -45,10 +49,12 @@ describe('AuthService', () => {
     mailService = {
       generateOtp: vi.fn().mockReturnValue('123456'),
       sendVerificationOtp: vi.fn().mockResolvedValue(undefined),
+      sendAccountExistsNotification: vi.fn().mockResolvedValue(undefined),
     };
 
     jwtService = {
       signAsync: vi.fn().mockResolvedValue('mock_jwt_token'),
+      verifyAsync: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -68,47 +74,104 @@ describe('AuthService', () => {
   });
 
   describe('signUp', () => {
-    it('should throw ConflictException if email already registered', async () => {
-      usersService.findByEmail.mockResolvedValue({ id: 1, email: 'test@catabloc.com' });
+    it('should send account exists email and return generic success if email already verified (anti-enumeration)', async () => {
+      usersService.findByEmail.mockResolvedValue({
+        id: 1,
+        email: 'verified@catabloc.com',
+        username: 'existing_user',
+        isEmailVerified: true,
+      });
 
-      await expect(
-        service.signUp({
-          email: 'test@catabloc.com',
-          username: 'tester',
-          password: 'Password123',
-        }),
-      ).rejects.toThrow(ConflictException);
+      const result = await service.signUp({
+        email: 'verified@catabloc.com',
+        username: 'another_user',
+        password: 'Password123',
+      });
+
+      expect(result.message).toContain('If this email is eligible');
+      expect(mailService.sendAccountExistsNotification).toHaveBeenCalledWith(
+        'verified@catabloc.com',
+        'existing_user',
+      );
+      expect(usersService.create).not.toHaveBeenCalled();
+      expect(usersService.updateUnverifiedUser).not.toHaveBeenCalled();
     });
 
-    it('should register user and send verification OTP', async () => {
-      usersService.findByEmail.mockResolvedValue(null);
-      usersService.findByUsername.mockResolvedValue(null);
-      usersService.create.mockResolvedValue({
-        id: 1,
-        email: 'new@catabloc.com',
-        username: 'newuser',
+    it('should refresh credentials and send new OTP if email exists but is unverified', async () => {
+      usersService.findByEmail.mockResolvedValue({
+        id: 2,
+        email: 'pending@catabloc.com',
+        username: 'pending_user',
+        isEmailVerified: false,
+      });
+      usersService.updateUnverifiedUser.mockResolvedValue({
+        id: 2,
+        email: 'pending@catabloc.com',
+        username: 'pending_user',
         isEmailVerified: false,
       });
 
       const result = await service.signUp({
-        email: 'new@catabloc.com',
-        username: 'newuser',
+        email: 'pending@catabloc.com',
+        username: 'pending_user',
+        password: 'NewPassword123',
+      });
+
+      expect(result.message).toContain('If this email is eligible');
+      expect(usersService.updateUnverifiedUser).toHaveBeenCalled();
+      expect(mailService.sendVerificationOtp).toHaveBeenCalledWith(
+        'pending@catabloc.com',
+        'pending_user',
+        '123456',
+      );
+    });
+
+    it('should register brand new user and send verification OTP', async () => {
+      usersService.findByEmail.mockResolvedValue(null);
+      usersService.findByUsername.mockResolvedValue(null);
+      usersService.create.mockResolvedValue({
+        id: 3,
+        email: 'brandnew@catabloc.com',
+        username: 'brandnew',
+        isEmailVerified: false,
+      });
+
+      const result = await service.signUp({
+        email: 'brandnew@catabloc.com',
+        username: 'brandnew',
         password: 'Password123',
       });
 
-      expect(result.email).toBe('new@catabloc.com');
+      expect(result.message).toContain('If this email is eligible');
+      expect(usersService.create).toHaveBeenCalled();
       expect(mailService.sendVerificationOtp).toHaveBeenCalledWith(
-        'new@catabloc.com',
-        'newuser',
+        'brandnew@catabloc.com',
+        'brandnew',
         '123456',
       );
+    });
+
+    it('should throw ConflictException if username is taken by another account', async () => {
+      usersService.findByEmail.mockResolvedValue(null);
+      usersService.findByUsername.mockResolvedValue({
+        id: 99,
+        username: 'taken_user',
+      });
+
+      await expect(
+        service.signUp({
+          email: 'different@catabloc.com',
+          username: 'taken_user',
+          password: 'Password123',
+        }),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
   describe('signIn', () => {
     it('should block login if email is not verified', async () => {
-      // bcrypt hash for 'Password123'
-      const fakeHash = '$2a$10$wK1y3s5mJ4p7Ff9pU0nLe.B2a6Y7z1e.1c8Q3F2H6fG0m.K1j4l8y';
+      const fakeHash =
+        '$2a$10$wK1y3s5mJ4p7Ff9pU0nLe.B2a6Y7z1e.1c8Q3F2H6fG0m.K1j4l8y';
       usersService.findByEmail.mockResolvedValue({
         id: 1,
         email: 'unverified@catabloc.com',
@@ -116,7 +179,6 @@ describe('AuthService', () => {
         isEmailVerified: false,
       });
 
-      // Mock bcrypt compare or test invalid pass
       await expect(
         service.signIn({
           email: 'unverified@catabloc.com',

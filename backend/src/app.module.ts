@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ObserveModule } from './observe.js';
@@ -13,10 +15,20 @@ import { AuthModule } from './auth/index.js';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 20,
+      },
+    ]),
     ObserveModule.forRoot({
-      serviceId: process.env.SERVICE_ID ?? process.env.OBSERVE_SERVICE_ID ?? 'catabloc-backend',
+      serviceId:
+        process.env.SERVICE_ID ??
+        process.env.OBSERVE_SERVICE_ID ??
+        'catabloc-backend',
       appKey: process.env.APP_KEY ?? process.env.OBSERVE_APP_KEY ?? '',
-      appSecret: process.env.APP_SECRET ?? process.env.OBSERVE_APP_SECRET ?? '',
+      appSecret:
+        process.env.APP_SECRET ?? process.env.OBSERVE_APP_SECRET ?? '',
     }),
     PrismaModule,
     UsersModule,
@@ -24,6 +36,12 @@ import { AuthModule } from './auth/index.js';
     AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

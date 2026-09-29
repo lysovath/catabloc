@@ -35,7 +35,7 @@ export class UserProfileDto {
 export class SignUpResponseDto {
   @ApiProperty({
     example:
-      'Registration successful. Please check your email for your 6-digit verification code.',
+      'If this email is eligible for registration, a verification code has been sent to your email.',
   })
   message!: string;
 

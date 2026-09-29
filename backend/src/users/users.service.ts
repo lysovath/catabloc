@@ -39,6 +39,24 @@ export class UsersService {
     });
   }
 
+  async updateUnverifiedUser(
+    id: number,
+    data: {
+      username?: string;
+      passwordHash?: string;
+      verificationCode?: string;
+      verificationCodeExpiresAt?: Date;
+    },
+  ): Promise<User> {
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(data.username ? { username: data.username.trim() } : {}),
+      },
+    });
+  }
+
   async markEmailAsVerified(id: number): Promise<User> {
     return this.prisma.user.update({
       where: { id },
