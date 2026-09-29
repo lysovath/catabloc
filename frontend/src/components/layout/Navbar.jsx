@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context'
 import catLogo from '../../assets/catabloc-logo.svg'
 
 /**
@@ -35,6 +36,7 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const { user, isAuthenticated } = useAuth()
 
   const handleSignUpClick = () => {
     if (onSignUp) {
@@ -85,29 +87,50 @@ export default function Navbar({
           )}
 
           {/* CTA Button: Retro 3D Arcade Button Styled within Brand Theme Blue */}
-          {showSignUp && (
-            <div className="hidden sm:flex items-center">
-              <button
-                type="button"
-                onClick={handleSignUpClick}
-                className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-5 py-2 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e] active:translate-y-[2px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
+          {isAuthenticated ? (
+            <div className="hidden sm:flex items-center gap-3">
+              <Link
+                to="/dashboard"
+                className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-4 py-2 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e] active:translate-y-[2px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none flex items-center gap-2"
               >
-                {signUpText}
-              </button>
+                <span>🎮</span>
+                <span>{user?.username || 'DASHBOARD'}</span>
+              </Link>
             </div>
-          )}
-
-          {/* Mobile Actions / Hamburger */}
-          {(showSignUp || hasLinks) && (
-            <div className="flex items-center gap-3 sm:hidden">
-              {showSignUp && (
+          ) : (
+            showSignUp && (
+              <div className="hidden sm:flex items-center">
                 <button
                   type="button"
                   onClick={handleSignUpClick}
-                  className="font-retro text-[10px] font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_3px_0_#06006e] active:translate-y-[1px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
+                  className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-5 py-2 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e] active:translate-y-[2px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
                 >
                   {signUpText}
                 </button>
+              </div>
+            )
+          )}
+
+          {/* Mobile Actions / Hamburger */}
+          {(showSignUp || hasLinks || isAuthenticated) && (
+            <div className="flex items-center gap-3 sm:hidden">
+              {isAuthenticated ? (
+                <Link
+                  to="/dashboard"
+                  className="font-retro text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-xs border-2 border-black bg-brand-blue text-white shadow-[0_3px_0_#06006e]"
+                >
+                  {user?.username || 'DASHBOARD'}
+                </Link>
+              ) : (
+                showSignUp && (
+                  <button
+                    type="button"
+                    onClick={handleSignUpClick}
+                    className="font-retro text-[10px] font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_3px_0_#06006e] active:translate-y-[1px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none"
+                  >
+                    {signUpText}
+                  </button>
+                )
               )}
               {hasLinks && (
                 <button

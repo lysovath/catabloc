@@ -1,4 +1,5 @@
 export { default as Button } from './Button'
 export { default as Modal } from './Modal'
 export { default as Input } from './Input'
+export { default as OtpInput } from './OtpInput'
 export { default as CatDialogue } from './CatDialogue'
