@@ -5,6 +5,8 @@
   --color-brand-blue-hover: #160be8;
   --color-brand-blue-shadow: #06006e;
   --color-brand-black: #000000;
+  --color-brand-white: #F9FAFB;
+  --color-white: #F9FAFB;
 
   --font-retro: "Silkscreen", monospace;
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -15,7 +17,7 @@
     font-family: var(--font-sans);
     margin: 0;
     padding: 0;
-    background-color: #ffffff;
+    background-color: #F9FAFB;
     color: #111827;
   }
 }

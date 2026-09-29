@@ -118,7 +118,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] text-gray-900 font-sans flex flex-col justify-between relative overflow-hidden selection:bg-brand-blue selection:text-white">
+    <div className="min-h-screen bg-[#F9FAFB] text-gray-900 font-sans flex flex-col justify-between relative overflow-hidden selection:bg-brand-blue selection:text-white">
       {/* Top Navbar with logo only */}
       <Navbar showLinks={false} showSignUp={false} />
 

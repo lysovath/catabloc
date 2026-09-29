@@ -1,7 +1,13 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context'
 import { ProtectedRoute } from './components/layout'
-import { LandingPage, SignUpPage, SignInPage, DashboardPage } from './pages'
+import {
+  LandingPage,
+  SignUpPage,
+  SignInPage,
+  DashboardPage,
+  NotFoundPage,
+} from './pages'
 
 export default function App() {
   return (
@@ -19,7 +25,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
