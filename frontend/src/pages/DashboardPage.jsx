@@ -75,7 +75,7 @@ export default function DashboardPage() {
         showSignUp={false}
         links={[
           { label: 'Dashboard', href: '/dashboard' },
-          { label: 'Quests', href: '#quests' },
+          { label: 'Levels', href: '/levels' },
           { label: 'Leaderboard', href: '#leaderboard' },
         ]}
       />
@@ -233,33 +233,39 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-black/50 border border-gray-800 p-4 rounded-lg flex items-center justify-between">
+            <div
+              onClick={() => navigate('/game/1')}
+              className="bg-black/50 hover:bg-black/70 border border-gray-800 hover:border-brand-blue p-4 rounded-lg flex items-center justify-between cursor-pointer transition-all"
+            >
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🐱</span>
                 <div>
                   <h4 className="font-retro text-xs font-bold text-white uppercase">
-                    Stage 1: Hello Catabloc!
+                    Stage 1: First Steps
                   </h4>
                   <p className="text-[11px] text-gray-400">Complete the initial block syntax puzzle</p>
                 </div>
               </div>
               <span className="font-retro text-xs text-green-400 border border-green-800 bg-green-950/60 px-2 py-0.5 rounded-xs">
-                COMPLETED
+                PLAY ▶
               </span>
             </div>
 
-            <div className="bg-black/50 border border-brand-blue/50 p-4 rounded-lg flex items-center justify-between">
+            <div
+              onClick={() => navigate('/levels')}
+              className="bg-black/50 hover:bg-black/70 border border-brand-blue/50 hover:border-brand-blue p-4 rounded-lg flex items-center justify-between cursor-pointer transition-all"
+            >
               <div className="flex items-center gap-3">
                 <span className="text-2xl">⚔️</span>
                 <div>
                   <h4 className="font-retro text-xs font-bold text-white uppercase">
-                    Stage 2: Conditional Loops
+                    Campaign Levels
                   </h4>
-                  <p className="text-[11px] text-gray-400">Guide the pixel cat through the maze</p>
+                  <p className="text-[11px] text-gray-400">View all campaign chapters and arenas</p>
                 </div>
               </div>
               <span className="font-retro text-xs text-yellow-400 border border-yellow-800 bg-yellow-950/60 px-2 py-0.5 rounded-xs">
-                READY (+50 XP)
+                VIEW ALL ▶
               </span>
             </div>
           </div>

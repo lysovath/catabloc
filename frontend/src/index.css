@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "./preview";
 
 @theme {
   --color-brand-blue: #0c02dd;
