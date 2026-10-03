@@ -21,17 +21,17 @@ The codebase follows a scalable layered component structure prepared for rapid f
 catabloc/
 ├── backend/                      # NestJS TypeScript backend
 │   ├── prisma/
-│   │   └── schema.prisma         # Prisma schema (PostgreSQL datasource, Role enum, User model)
+│   │   ├── migrations/           # Version-controlled DB migrations
+│   │   └── schema.prisma         # Prisma schema (PostgreSQL, Role, User + verification)
 │   ├── src/
+│   │   ├── auth/                 # Authentication, JWT, guards, DTOs
+│   │   ├── mail/                 # Resend email delivery & OTP service
+│   │   ├── users/                # User entity persistence & domain queries
 │   │   ├── prisma/               # Global Prisma database access
-│   │   │   ├── prisma.service.ts # PrismaClient lifecycle hooks
-│   │   │   ├── prisma.module.ts  # @Global() Prisma module
-│   │   │   └── index.ts          # Barrel export
 │   │   ├── app.controller.ts     # Root controller
-│   │   ├── app.module.ts         # Root module with ObserveModule & PrismaModule
-│   │   ├── app.service.ts        # Root service
-│   │   ├── observe.ts            # @nestjs/observe module & instrumentation factory
-│   │   └── main.ts               # Application entry point with ObserveInstrument
+│   │   ├── app.module.ts         # Root module
+│   │   ├── observe.ts            # @nestjs/observe instrumentation
+│   │   └── main.ts               # App entry point with CORS & ValidationPipe
 │   ├── test/                     # E2E test suite
 │   ├── nest-cli.json             # Nest CLI configuration
 │   ├── package.json              # Backend dependencies & scripts
@@ -45,12 +45,14 @@ catabloc/
 │   │   │   └── catabloc-logo.png # High-res PNG logo
 │   │   ├── components/
 │   │   │   ├── layout/           # Persistent layout shells
-│   │   │   │   ├── Navbar.jsx    # Header with logo, links, and pill CTA
+│   │   │   │   ├── Navbar.jsx    # Header with logo, links, dynamic auth badge
 │   │   │   │   ├── Footer.jsx    # Multi-column footer & copyright bar
+│   │   │   │   ├── ProtectedRoute.jsx # Guard requiring authentication
 │   │   │   │   └── index.js
 │   │   │   ├── ui/               # Atomic design primitives
-│   │   │   │   ├── Button.jsx    # 3D retro arcade and pill buttons
-│   │   │   │   ├── Input.jsx     # Retro pill input with bold label
+│   │   │   │   ├── Button.jsx    # 3D retro arcade, neo, and pill buttons
+│   │   │   │   ├── Input.jsx     # Retro pill & neo-brutalist input with bold label
+│   │   │   │   ├── OtpInput.jsx  # 6-box individual digit OTP input with auto-advance & paste
 │   │   │   │   ├── Modal.jsx     # Retro dialog with backdrop blur
 │   │   │   │   ├── CatDialogue.jsx # Cat mascot with neo-brutalist speech tail
 │   │   │   │   └── index.js
@@ -58,12 +60,19 @@ catabloc/
 │   │   │   │   ├── HeroSection.jsx
 │   │   │   │   └── index.js
 │   │   │   └── index.js          # Main components barrel export
+│   │   ├── context/              # Global React state & providers
+│   │   │   ├── auth-context.js   # React AuthContext definition
+│   │   │   ├── AuthContext.jsx   # In-memory access token & silent refresh provider
+│   │   │   ├── useAuth.js        # useAuth hook
+│   │   │   └── index.js
 │   │   ├── pages/                # Route & page-level containers
 │   │   │   ├── LandingPage.jsx   # Minimalist, full-height landing page
-│   │   │   ├── SignUpPage.jsx    # Dedicated sign-up page matching mockup
-│   │   │   ├── SignInPage.jsx    # Dedicated sign-in page matching mockup
+│   │   │   ├── SignUpPage.jsx    # Dedicated sign-up with in-card 6-digit OTP
+│   │   │   ├── SignInPage.jsx    # Dedicated sign-in with verification fallback
+│   │   │   ├── DashboardPage.jsx # Protected mock dashboard with player stats & HUD
+│   │   │   ├── NotFoundPage.jsx  # 404 page ("Lost in the Null Abyss")
 │   │   │   └── index.js
-│   │   ├── App.jsx               # Application root with React Router
+│   │   ├── App.jsx               # Application root with AuthProvider & React Router
 │   │   ├── main.jsx              # Vite React entry point
 │   │   └── index.css             # Tailwind v4 theme & button styles
 │   ├── package.json
@@ -73,11 +82,13 @@ catabloc/
 
 ### Application Routes
 
-| Path | Component | Description |
-|------|-----------|-------------|
-| `/` | `LandingPage` | Minimal hero page with top Navbar, centered CTA, and Footer |
-| `/signup` | `SignUpPage` | Neo-brutalist card, cat speech bubble, 4 pill inputs, and peeking cat mascot |
-| `/signin` | `SignInPage` | Neo-brutalist card, cat speech bubble, 2 pill inputs (Email, Password) |
+| Path | Component | Auth Required | Description |
+|------|-----------|---------------|-------------|
+| `/` | `LandingPage` | No | Minimal hero page with top Navbar, centered CTA, and Footer |
+| `/signup` | `SignUpPage` | No | Neo-brutalist card, cat speech bubble, and in-card 6-digit OTP verification |
+| `/signin` | `SignInPage` | No | Neo-brutalist card, cat speech bubble, credentials form, and unverified fallback |
+| `/dashboard` | `DashboardPage` | **Yes** (`ProtectedRoute`) | Protected command center with `/auth/me` sync, player RPG stats (XP, level, streak), quest logs, and retro 3D logout |
+| `*` | `NotFoundPage` | No | 404 error page with glowing 404, corrupted block diagnostic, and 3D warp button |
 
 ### Import Conventions
 
@@ -104,6 +115,8 @@ Theme tokens are declared in `frontend/src/index.css` via the native Tailwind CS
 - `--color-brand-blue-hover`: `#160be8` (Interactive hover state)
 - `--color-brand-blue-shadow`: `#06006e` (Deep 3D bottom bevel shadow)
 - `--color-brand-black`: `#000000` (Stark navbar & footer background)
+- `--color-brand-white`: `#F9FAFB` (Subtle off-white background & card fill)
+- `--color-white`: `#F9FAFB` (Global Tailwind white override)
 
 ### 3.2 Typography
 Loaded via Google Fonts in `frontend/index.html`:
@@ -153,17 +166,50 @@ npx prisma db push    # Push schema changes to database
 npx prisma studio     # Open Prisma Studio web GUI
 ```
 
-### 4.2 Backend Observability (`@nestjs/observe`)
+### 4.2 Authentication, Dual-Token & Email Verification Architecture
+The application pairs NestJS JWT authentication with strict frontend security (zero `localStorage` usage):
+- **Token Security Strategy**:
+  - **Access Token**: Short-lived (15 minutes), held strictly in-memory in React state (`AuthContext`). Never written to `localStorage` or `sessionStorage`.
+  - **Refresh Token**: Long-lived (7 days), attached as an `httpOnly`, `SameSite: 'Lax'` cookie managed automatically by the browser across CORS requests (`credentials: 'include'`).
+  - **Silent Refresh**: On frontend app boot, `AuthContext` calls `POST /auth/refresh` with `credentials: 'include'` to restore the in-memory access token without disk persistence.
+- **Endpoints**:
+  - `POST /auth/signup`: Accepts `{ email, username, password }`. Implements strict anti-enumeration: always returns a generic success message. If email is unverified, safely refreshes password, username, and OTP. If email is verified, sends an "account exists" security notice to the owner. Only exposes 409 if a public username collision occurs.
+  - `POST /auth/verify-email`: Accepts `{ email, code }`. Verifies OTP, marks `isEmailVerified: true`, clears OTP code.
+  - `POST /auth/resend-code`: Accepts `{ email }`. Generates fresh OTP and resends email (anti-enumeration resistant).
+  - `POST /auth/signin`: Accepts `{ email, password }`. Validates credentials and strictly blocks unverified accounts with `403 Forbidden`. Sets `httpOnly` `refreshToken` cookie and returns `{ accessToken, user }`.
+  - `POST /auth/refresh`: Reads `httpOnly` `refreshToken` cookie, verifies signature, rotates cookie, and returns fresh `{ accessToken, user }`.
+  - `POST /auth/logout`: Clears the `httpOnly` `refreshToken` cookie.
+  - `GET /auth/me`: Protected by `JwtAuthGuard`. Returns the authenticated user profile.
+- **Rate Limiting**: Protected with `@nestjs/throttler` globally (20 requests/minute per IP) to guard against brute-force attacks and credential stuffing.
+- **`UsersModule`**: Domain entity queries, user creation, unverified credential updates, and response sanitization.
+- **`MailModule`**: Resend SDK integration, OTP generation, and account existence security notices.
+
+### 4.3 Interactive API Documentation (Swagger)
+The backend exposes full OpenAPI / Swagger documentation at `/api/docs`:
+- **URL**: `http://localhost:3000/api/docs`
+- **Security**: Includes JWT Bearer authentication scheme (`JWT-auth`). Developers can paste their JWT into Swagger UI to test authenticated endpoints like `GET /auth/me`.
+- **Schemas**: Request DTOs and response payloads (`SignUpDto`, `SignInDto`, `VerifyEmailDto`, `UserProfileDto`, etc.) are decorated with `@ApiProperty` including descriptions and real-world examples.
+
+### 4.4 Backend Observability (`@nestjs/observe`)
 The backend is instrumented with `@nestjs/observe` for full request tracing, error fingerprinting, and runtime metrics without manual span wiring:
 - **`observe.ts`**: Creates and exports `ObserveModule` and `ObserveInstrument`.
 - **`app.module.ts`**: Registers `ObserveModule.forRoot(...)` reading `APP_KEY` and `APP_SECRET` from environment variables.
 - **`main.ts`**: Boots `NestFactory.create` with `{ instrument: ObserveInstrument }`.
 
-### 4.3 Quality Assurance Checklist
+### 4.5 Game Engine & Teacher Level Creator
+The backend features a deterministic 2D grid block coding game and Teacher Level Creator:
+- **Specification Document**: [`docs/GAME_ELEMENTS.md`](file:///mnt/e/Uni/catabloc/docs/GAME_ELEMENTS.md) documents all grid entities, obstacles (`WALL`, `WATER`, `SPIKE`, `DOOR`, `PORTAL`, `ICE`), collectibles (`KEY`, `COIN`), and block commands (`MOVE_FORWARD`, `TURN_LEFT`, `TURN_RIGHT`, `JUMP`, `COLLECT`, `REPEAT`).
+- **Prisma Schema**: Version-controlled migrations manage `Chapter`, `Level`, `UserLevelProgress`, and `LevelSubmission`.
+- **Zero-Migration Extensibility**: Obstacles and collectibles are modeled as polymorphic JSON in `Level.mapLayout`.
+- **RBAC Enforcement**: Teacher custom levels are guarded by `@Roles(Role.TEACHER, Role.ADMIN)` via `RolesGuard`.
+- **Deterministic Simulation**: `SimulationEngine` runs pure TypeScript deterministic simulations, preventing client-side cheat submissions and returning `SimulationStepTrace[]` for step-by-step frontend animations.
+
+### 4.6 Quality Assurance Checklist
 Before concluding any task:
-1. Ensure `npm run lint` exits with **0 errors**.
+1. Ensure `npm run lint` exits with **0 errors and 0 warnings**.
 2. Ensure `npm run build` succeeds without bundle or compilation warnings.
-3. Preserve all existing docstrings, prop descriptions, and comments.
+3. Ensure `npm test` runs with all tests passing.
+4. Preserve all existing docstrings, prop descriptions, and comments.
 
 ---
 

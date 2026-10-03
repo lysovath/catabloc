@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/index.js';
 import { UsersModule } from './users/index.js';
 import { MailModule } from './mail/index.js';
 import { AuthModule } from './auth/index.js';
+import { LevelsModule } from './levels/index.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { AuthModule } from './auth/index.js';
     UsersModule,
     MailModule,
     AuthModule,
+    LevelsModule,
   ],
   controllers: [AppController],
   providers: [

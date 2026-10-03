@@ -13,6 +13,25 @@ enum Role {
   TEACHER
 }
 
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum LevelStatus {
+  LOCKED
+  UNLOCKED
+  COMPLETED
+}
+
+enum Direction {
+  NORTH
+  EAST
+  SOUTH
+  WEST
+}
+
 model User {
   id                        Int       @id @default(autoincrement())
   email                     String    @unique
@@ -28,5 +47,96 @@ model User {
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 
+  createdLevels             Level[]   @relation("CreatedLevels")
+  levelProgress             UserLevelProgress[]
+  submissions               LevelSubmission[]
+
   @@map("users")
+}
+
+model Chapter {
+  id          Int      @id @default(autoincrement())
+  title       String
+  slug        String   @unique
+  description String?
+  order       Int      @unique
+  isPublished Boolean  @default(true)
+  levels      Level[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("chapters")
+}
+
+model Level {
+  id            Int                  @id @default(autoincrement())
+  title         String
+  slug          String               @unique
+  description   String?
+  difficulty    Difficulty           @default(BEGINNER)
+
+  // Official campaign vs Teacher custom levels
+  isOfficial    Boolean              @default(true)
+  chapterId     Int?
+  chapter       Chapter?             @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  order         Int?
+
+  // Teacher attribution
+  creatorId     Int?
+  creator       User?                @relation("CreatedLevels", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  // Grid Dimensions & Map Data
+  gridWidth     Int                  @default(5)
+  gridHeight    Int                  @default(5)
+  startConfig   Json                 // { x: Int, y: Int, direction: Direction }
+  goalConfig    Json                 // { x: Int, y: Int }
+  mapLayout     Json                 // { obstacles: Obstacle[], collectibles: [...] }
+
+  // Game Rules & Rewards
+  allowedBlocks String[]             // ["MOVE_FORWARD", "TURN_LEFT", "TURN_RIGHT"]
+  maxBlocks     Int?                 // Optional restriction on total blocks
+  targetBlocks  Int?                 // Par block count for 3-star score
+  rewardXp      Int                  @default(50)
+  isPublished   Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  progress      UserLevelProgress[]
+  submissions   LevelSubmission[]
+
+  @@map("levels")
+}
+
+model UserLevelProgress {
+  id             Int         @id @default(autoincrement())
+  userId         Int
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId        Int
+  level          Level       @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  status         LevelStatus @default(LOCKED)
+  stars          Int         @default(0) // 0-3
+  bestBlockCount Int?
+  savedCode      Json?       // Persisted workspace blocks
+  completedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([userId, levelId])
+  @@map("user_level_progress")
+}
+
+model LevelSubmission {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId      Int
+  level        Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  code         Json     // Executed instruction AST
+  blockCount   Int
+  isSuccess    Boolean
+  starsAwarded Int      @default(0)
+  stepsTaken   Int?
+  createdAt    DateTime @default(now())
+
+  @@map("level_submissions")
 }
