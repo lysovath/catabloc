@@ -17,7 +17,7 @@ export default function LevelSuccessModal({
   onReplay,
   onNextLevel,
   onDashboard,
-  dashboardLabel = 'DASHBOARD',
+  dashboardLabel = 'Levels',
   isGuest = false,
 }) {
   if (!isOpen) return null
@@ -31,9 +31,9 @@ export default function LevelSuccessModal({
 
         {/* Victory Header */}
         <div className="mb-3">
-          <span className="text-4xl filter drop-shadow animate-bounce inline-block">
+          {/* <span className="text-4xl filter drop-shadow animate-bounce inline-block">
             🏆
-          </span>
+          </span> */}
           <h2 className="font-retro text-xl md:text-2xl font-bold tracking-wider text-black dark:text-white mt-1">
             LEVEL CLEARED!
           </h2>
@@ -70,7 +70,6 @@ export default function LevelSuccessModal({
         {/* Guest Progress Notice */}
         {isGuest && (
           <div className="my-2.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 border border-brand-blue/30 rounded-lg text-[11px] text-brand-blue flex items-center justify-center gap-1.5 font-mono">
-            <span>💾</span>
             <span>Playing as Guest • Stars saved to browser!</span>
           </div>
         )}
@@ -119,7 +118,7 @@ export default function LevelSuccessModal({
               onClick={onDashboard}
               className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-black rounded-lg font-retro text-xs sm:text-sm font-bold shadow-[4px_4px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer transition-all flex items-center justify-center gap-2"
             >
-              <span>🎉 CHAPTER COMPLETE!</span>
+              <span>CHAPTER COMPLETE!</span>
             </button>
           )}
 
@@ -139,7 +138,6 @@ export default function LevelSuccessModal({
               onClick={onDashboard}
               className="py-2.5 px-3 bg-yellow-400 hover:bg-yellow-300 text-black border-2 border-black rounded-lg font-retro text-xs font-bold shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer transition-all flex items-center justify-center gap-1.5"
             >
-              <span>📊</span>
               <span>{dashboardLabel}</span>
             </button>
           </div>

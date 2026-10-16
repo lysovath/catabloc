@@ -73,10 +73,10 @@ export default function NotFoundPage() {
           <Button
             variant="retro-3d"
             size="md"
-            onClick={() => navigate(isAuthenticated ? '/dashboard' : '/')}
+            onClick={() => navigate(isAuthenticated ? '/levels' : '/')}
             className="w-full sm:w-auto uppercase text-xs sm:text-sm px-7 py-3"
           >
-            {isAuthenticated ? 'WARP TO DASHBOARD' : 'WARP BACK HOME'}
+            {isAuthenticated ? 'WARP TO LEVELS' : 'WARP BACK HOME'}
           </Button>
 
           <Button

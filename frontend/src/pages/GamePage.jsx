@@ -311,7 +311,7 @@ export default function GamePage() {
         targetBlocks={level.targetBlocks || 5}
         nextLevelId={successData?.nextLevelId}
         isGuest={!isAuthenticated}
-        dashboardLabel={isAuthenticated ? 'DASHBOARD' : 'LEVEL SELECT'}
+        dashboardLabel={'LEVEL SELECT'}
         onReplay={() => {
           setIsSuccessModalOpen(false)
           resetToStart()
@@ -322,7 +322,7 @@ export default function GamePage() {
         }}
         onDashboard={() => {
           setIsSuccessModalOpen(false)
-          navigate(isAuthenticated ? '/dashboard' : '/levels')
+          navigate('/levels')
         }}
       />
     </div>

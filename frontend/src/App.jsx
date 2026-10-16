@@ -25,14 +25,14 @@ export default function App() {
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/levels" element={<LevelsPage />} />
           <Route path="/game/:id" element={<GamePage />} />
-          <Route
+          {/* <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
                 <DashboardPage />
               </ProtectedRoute>
             }
-          />
+          /> */}
           {LevelPreviewPage && (
             <Route path="/preview/level" element={<LevelPreviewPage />} />
           )}

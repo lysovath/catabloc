@@ -83,7 +83,7 @@ export default function SignUpPage() {
         email: formData.email,
         password: formData.password,
       })
-      navigate('/dashboard', { replace: true })
+      navigate('/levels', { replace: true })
     } catch (err) {
       setError(err.message || 'Verification or sign-in failed. Please check the code.')
     } finally {

@@ -12,7 +12,7 @@ export default function LandingPage() {
   const navigate = useNavigate()
 
   const handleStartNow = () => {
-    navigate('/signup')
+    navigate('/levels')
   }
 
   return (

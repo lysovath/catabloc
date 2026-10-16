@@ -63,7 +63,7 @@ export default function LevelsPage() {
         <div className="flex items-center justify-between flex-wrap gap-4 border-b-3 border-black pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-3xl">🗺️</span>
+              {/* <span className="text-3xl">🗺️</span> */}
               <h1 className="font-retro text-xl md:text-3xl font-bold tracking-wider text-black dark:text-white">
                 CAMPAIGN ARENA
               </h1>
@@ -73,7 +73,7 @@ export default function LevelsPage() {
             </p>
           </div>
 
-          {isAuthenticated ? (
+          {/* {isAuthenticated ? (
             <Link
               to="/dashboard"
               className="px-4 py-2 bg-white hover:bg-gray-100 text-black border-2 border-black rounded-lg font-retro text-xs font-bold shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
@@ -95,14 +95,13 @@ export default function LevelsPage() {
                 SIGN IN ☁️
               </Link>
             </div>
-          )}
+          )} */}
         </div>
 
         {/* Guest Progress Notice Banner */}
         {!isAuthenticated && (
           <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border-2 border-black rounded-xl shadow-[3px_3px_0px_#000] flex items-center justify-between flex-wrap gap-2 text-xs">
             <div className="flex items-center gap-2 font-mono text-amber-900 dark:text-amber-200">
-              <span className="text-base">💾</span>
               <span>
                 <strong>Playing as Guest:</strong> Level completions, stars, and code are saved in this browser.
               </span>

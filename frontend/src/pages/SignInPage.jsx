@@ -47,7 +47,7 @@ export default function SignInPage() {
       })
 
       // Redirect to origin route or default to /dashboard
-      const destination = location.state?.from?.pathname || '/dashboard'
+      const destination = location.state?.from?.pathname || '/levels'
       navigate(destination, { replace: true })
     } catch (err) {
       if (err.isUnverified) {
