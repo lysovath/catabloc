@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
 import { ObserveInstrument } from './observe.js';
+import { googleOAuthRouter } from './auth/google-oauth.router.js';
 
 try {
   process.loadEnvFile?.();
@@ -18,6 +19,8 @@ async function bootstrap() {
   });
 
   app.use(cookieParser());
+  app.use('/auth/google', googleOAuthRouter);
+
   app.enableCors({
     origin: process.env.CORS_ORIGINS?.split(',').map((origin) => origin.trim()) ?? [],
     credentials: true,
