@@ -1,49 +1,26 @@
-import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../context'
-import { getAllGuestProgress } from '../utils/guestProgress'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { useSelector } from 'react-redux'
+import { useAuth } from '../features/auth'
+import { selectAllGuestProgress } from '../features/guest'
+import { useGetChaptersQuery } from '../api'
 
 /**
  * LevelsPage Component
  * Campaign Level Select screen displaying chapters, level cards, stars earned, and XP rewards.
  */
 export default function LevelsPage() {
-  const { fetchWithAuth, isAuthenticated } = useAuth()
-  const [chapters, setChapters] = useState([])
-  const [guestProgress, setGuestProgress] = useState({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const { isAuthenticated, initialized } = useAuth()
+  const guestProgress = useSelector(selectAllGuestProgress)
 
-  useEffect(() => {
-    async function loadChapters() {
-      setLoading(true)
-      setError(null)
-      try {
-        const url = `${API_BASE_URL}/levels/chapters`
-        const res = isAuthenticated
-          ? await fetchWithAuth(url)
-          : await fetch(url)
+  // Wait for the silent session restore so signed-in users get their progress on the first request
+  const {
+    data: chapters = [],
+    isLoading,
+    error: chaptersError,
+  } = useGetChaptersQuery(undefined, { skip: !initialized })
 
-        if (!res.ok) {
-          throw new Error('Failed to load campaign chapters')
-        }
-
-        const data = await res.json()
-        setChapters(data || [])
-      } catch (err) {
-        setError(err.message || 'Could not connect to campaign service')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadChapters()
-    if (!isAuthenticated) {
-      setGuestProgress(getAllGuestProgress())
-    }
-  }, [isAuthenticated, fetchWithAuth])
+  const loading = !initialized || isLoading
+  const error = chaptersError?.message || null
 
   if (loading) {
     return (
@@ -151,7 +128,7 @@ export default function LevelsPage() {
               {/* Levels Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {(chapter.levels || []).map((lvl) => {
-                  const guestProg = guestProgress[lvl.id] || guestProgress[String(lvl.id)]
+                  const guestProg = isAuthenticated ? undefined : guestProgress[String(lvl.id)]
                   const userProg = lvl.userProgress || guestProg
                   const isCompleted = userProg?.status === 'COMPLETED'
                   const stars = userProg?.stars || 0

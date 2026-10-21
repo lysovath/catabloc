@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/layout'
 import { Input, Button, CatDialogue, OtpInput } from '../components/ui'
-import { useAuth } from '../context'
+import {
+  useSignupMutation,
+  useVerifyEmailMutation,
+  useResendCodeMutation,
+  useLoginMutation,
+} from '../api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**
@@ -10,7 +15,11 @@ import catSilhouette from '../assets/cat-silhouette.png'
  */
 export default function SignUpPage() {
   const navigate = useNavigate()
-  const { signup, verifyEmail, resendCode, login } = useAuth()
+  const [signup, { isLoading: isSigningUp }] = useSignupMutation()
+  const [verifyEmail, { isLoading: isVerifying }] = useVerifyEmailMutation()
+  const [resendCode, { isLoading: isResending }] = useResendCodeMutation()
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation()
+  const loading = isSigningUp || isVerifying || isResending || isLoggingIn
 
   // Step 1: 'register', Step 2: 'verify'
   const [step, setStep] = useState('register')
@@ -25,7 +34,6 @@ export default function SignUpPage() {
   const [otpCode, setOtpCode] = useState('')
   const [error, setError] = useState('')
   const [successInfo, setSuccessInfo] = useState('')
-  const [loading, setLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
 
   const handleChange = (field) => (e) => {
@@ -47,19 +55,16 @@ export default function SignUpPage() {
       return
     }
 
-    setLoading(true)
     try {
       await signup({
         email: formData.email,
         username: formData.username,
         password: formData.password,
-      })
+      }).unwrap()
       setStep('verify')
       setSuccessInfo(`Verification code dispatched to ${formData.email}!`)
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -72,22 +77,19 @@ export default function SignUpPage() {
       return
     }
 
-    setLoading(true)
     try {
       await verifyEmail({
         email: formData.email,
         code: otpCode.trim(),
-      })
+      }).unwrap()
       // Seamlessly auto-login using the credentials from registration
       await login({
         email: formData.email,
         password: formData.password,
-      })
+      }).unwrap()
       navigate('/levels', { replace: true })
     } catch (err) {
       setError(err.message || 'Verification or sign-in failed. Please check the code.')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -95,10 +97,9 @@ export default function SignUpPage() {
     if (resendCooldown > 0 || loading) return
     setError('')
     setSuccessInfo('')
-    setLoading(true)
 
     try {
-      await resendCode(formData.email)
+      await resendCode(formData.email).unwrap()
       setSuccessInfo('A fresh 6-digit code has been sent to your email!')
       setResendCooldown(30)
       const timer = setInterval(() => {
@@ -112,8 +113,6 @@ export default function SignUpPage() {
       }, 1000)
     } catch (err) {
       setError(err.message || 'Failed to resend verification code.')
-    } finally {
-      setLoading(false)
     }
   }
 

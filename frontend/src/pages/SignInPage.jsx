@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Navbar } from '../components/layout'
 import { Input, Button, CatDialogue, OtpInput } from '../components/ui'
-import { useAuth } from '../context'
+import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**
@@ -12,7 +12,10 @@ import catSilhouette from '../assets/cat-silhouette.png'
 export default function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login, verifyEmail, resendCode } = useAuth()
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation()
+  const [verifyEmail, { isLoading: isVerifying }] = useVerifyEmailMutation()
+  const [resendCode, { isLoading: isResending }] = useResendCodeMutation()
+  const loading = isLoggingIn || isVerifying || isResending
 
   // Pre-fill email and notice if redirected from successful signup/verification
   const [formData, setFormData] = useState({
@@ -27,7 +30,6 @@ export default function SignInPage() {
 
   const [notice, setNotice] = useState(location.state?.message || '')
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
 
   const handleChange = (field) => (e) => {
     setFormData((prev) => ({ ...prev, [field]: e.target.value }))
@@ -38,13 +40,12 @@ export default function SignInPage() {
     e.preventDefault()
     setError('')
     setNotice('')
-    setLoading(true)
 
     try {
       await login({
         email: formData.email,
         password: formData.password,
-      })
+      }).unwrap()
 
       // Redirect to origin route or default to /dashboard
       const destination = location.state?.from?.pathname || '/levels'
@@ -56,8 +57,6 @@ export default function SignInPage() {
       } else {
         setError(err.message || 'Invalid credentials or login failed.')
       }
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -70,17 +69,16 @@ export default function SignInPage() {
       return
     }
 
-    setLoading(true)
     try {
       await verifyEmail({
         email: formData.email,
         code: otpCode.trim(),
-      })
+      }).unwrap()
       if (formData.password) {
         await login({
           email: formData.email,
           password: formData.password,
-        })
+        }).unwrap()
         const destination = location.state?.from?.pathname || '/dashboard'
         navigate(destination, { replace: true })
       } else {
@@ -90,8 +88,6 @@ export default function SignInPage() {
       }
     } catch (err) {
       setError(err.message || 'Verification or sign-in failed. Please check the code.')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -99,10 +95,9 @@ export default function SignInPage() {
     if (resendCooldown > 0 || loading) return
     setError('')
     setNotice('')
-    setLoading(true)
 
     try {
-      await resendCode(formData.email)
+      await resendCode(formData.email).unwrap()
       setNotice('A fresh verification code has been dispatched to your email!')
       setResendCooldown(30)
       const timer = setInterval(() => {
@@ -116,8 +111,6 @@ export default function SignInPage() {
       }, 1000)
     } catch (err) {
       setError(err.message || 'Failed to resend code.')
-    } finally {
-      setLoading(false)
     }
   }
 
