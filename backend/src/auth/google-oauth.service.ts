@@ -6,10 +6,7 @@ import type {
   GoogleUserProfile,
 } from './google-oauth.types.js';
 
-/**
- * Custom error class for Google OAuth 2.0 failures.
- * Encapsulates standard OAuth error codes and HTTP-friendly status codes.
- */
+//error class for google oauth
 export class GoogleOAuthError extends Error {
   constructor(
     message: string,
@@ -22,10 +19,7 @@ export class GoogleOAuthError extends Error {
   }
 }
 
-/**
- * Service encapsulating Google OAuth 2.0 and OpenID Connect flows.
- * Uses native standard libraries (fetch, node:crypto) to keep dependency footprint minimal.
- */
+//service encapsulating Google OAuth 2.0 logic
 export class GoogleOAuthService {
   private static readonly GOOGLE_AUTH_ENDPOINT =
     'https://accounts.google.com/o/oauth2/v2/auth';
@@ -52,10 +46,7 @@ export class GoogleOAuthService {
     };
   }
 
-  /**
-   * Validates that all required OAuth credentials are configured.
-   * Throws GoogleOAuthError if any mandatory environment variable or option is missing.
-   */
+//validates that the required Google OAuth configuration is present
   public ensureConfigured(): void {
     if (!this.config.clientId) {
       throw new GoogleOAuthError(
@@ -80,18 +71,12 @@ export class GoogleOAuthService {
     }
   }
 
-  /**
-   * Generates a cryptographically strong, URL-safe random string for CSRF state defense.
-   * 32 bytes of entropy prevents brute-force predictability.
-   */
+//generates a cryptographically secure random state string for CSRF protection in OAuth flows
   public generateState(): string {
     return crypto.randomBytes(32).toString('base64url');
   }
 
-  /**
-   * Generates RFC 7636 PKCE (Proof Key for Code Exchange) parameters.
-   * Code verifier is a high-entropy secret; code challenge is its SHA-256 base64url digest.
-   */
+  //generates a PKCE code verifier and its corresponding SHA-256 code challenge for enhanced security in OAuth flows
   public generatePkce(): { codeVerifier: string; codeChallenge: string } {
     // 32 bytes gives a 43-character base64url verifier meeting the RFC 7636 length spec (43-128 chars)
     const codeVerifier = crypto.randomBytes(32).toString('base64url');
@@ -134,11 +119,7 @@ export class GoogleOAuthService {
 
     return url.toString();
   }
-
-  /**
-   * Validates received state against the expected cookie state in constant time.
-   * Uses timingSafeEqual to neutralize side-channel timing attack vectors.
-   */
+  //validates that the received state parameter matches the expected state to prevent CSRF attacks
   public validateState(receivedState?: string, expectedState?: string): boolean {
     if (!receivedState || !expectedState) {
       return false;

@@ -49,20 +49,14 @@ function sanitizeReturnTo(returnTo?: unknown): string | undefined {
   }
   return undefined;
 }
-
-/**
- * Creates a clean, modular Express router implementing Google OAuth 2.0.
- */
+//creates an Express router for Google OAuth 2.0 authentication flows, including initiation and callback handling.
 export function createGoogleOAuthRouter(
   options: GoogleOAuthRouterOptions = {},
 ): Router {
   const router = Router();
   const service = options.service ?? new GoogleOAuthService();
 
-  /**
-   * INITIATE LOGIN HANDLER
-   * Generates secure state + PKCE challenge, sets httpOnly cookie, and redirects to Google.
-   */
+  //login handler: generates state, PKCE, and redirects to Google OAuth consent screen
   const handleInitiate = (req: Request, res: Response): void => {
     try {
       //  cryptographically s
@@ -136,7 +130,7 @@ export function createGoogleOAuthRouter(
         error_description?: string;
       };
 
-      // 1. Edge Case: User cancelled consent or Google reported an authorization error
+      // Edge Case: User cancelled consent or Google reported an authorization error
       if (error) {
         await respondWithError(
           error,
@@ -146,7 +140,7 @@ export function createGoogleOAuthRouter(
         return;
       }
 
-      // 2. Read and parse state cookie
+      //  Read and parse state cookie
       const rawCookie = req.cookies?.[OAUTH_COOKIE_NAME];
       if (!rawCookie) {
         await respondWithError(
@@ -170,7 +164,7 @@ export function createGoogleOAuthRouter(
         return;
       }
 
-      // 3. Security Critical: Timing-safe CSRF state comparison & single-use eviction
+      // Security Critical: Timing-safe CSRF state comparison & single-use eviction
       const isStateValid = service.validateState(state, storedPayload.state);
       clearStateCookie(); // Consume token immediately to prevent replay attacks
 
