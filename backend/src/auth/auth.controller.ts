@@ -31,14 +31,20 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import type { SanitizedUser } from '../users/index.js';
 
-const REFRESH_COOKIE_NAME = 'refreshToken';
-const REFRESH_COOKIE_OPTIONS: CookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-};
+export const REFRESH_COOKIE_NAME = 'refreshToken';
+
+export function getRefreshCookieOptions(): CookieOptions {
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  return {
+    httpOnly: true,
+    secure: isProduction ? true : process.env.COOKIE_SECURE === 'true',
+    sameSite: (isProduction ? 'none' : 'lax'),
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    ...(isProduction ? { partitioned: true } : {}),
+  };
+}
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -147,7 +153,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponseDto> {
     const result = await this.authService.signIn(signInDto);
-    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
       accessToken: result.accessToken,
       user: result.user,
@@ -176,7 +182,7 @@ export class AuthController {
   ): Promise<SignInResponseDto> {
     const refreshToken = (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE_NAME];
     const result = await this.authService.refreshTokens(refreshToken);
-    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
       accessToken: result.accessToken,
       user: result.user,
@@ -195,12 +201,8 @@ export class AuthController {
     type: MessageResponseDto,
   })
   logout(@Res({ passthrough: true }) res: Response): MessageResponseDto {
-    res.clearCookie(REFRESH_COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    });
+    const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
+    res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
     return { message: 'Logged out successfully.' };
   }
 

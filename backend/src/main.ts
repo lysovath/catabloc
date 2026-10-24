@@ -17,9 +17,19 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.set('trust proxy', 1);
+
   app.use(cookieParser());
+
+  const corsOriginsRaw = process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || '';
+  const corsOrigins = corsOriginsRaw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',').map((origin) => origin.trim()) ?? [],
+    origin: corsOrigins.length > 0 ? corsOrigins : [],
     credentials: true,
   });
   app.useGlobalPipes(
