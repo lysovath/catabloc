@@ -21,7 +21,19 @@ import {
 } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { LevelsService } from './levels.service.js';
-import { CreateLevelDto, UpdateLevelDto, SubmitLevelDto } from './dto/index.js';
+import {
+  CreateLevelDto,
+  UpdateLevelDto,
+  SubmitLevelDto,
+  ChapterResponseDto,
+  CommunityLevelsResponseDto,
+  TeacherLevelListItemDto,
+  LevelDetailResponseDto,
+  DeleteLevelResponseDto,
+  SubmitLevelResponseDto,
+  ErrorResponseDto,
+  ValidationErrorResponseDto,
+} from './dto/index.js';
 import {
   JwtAuthGuard,
   OptionalJwtAuthGuard,
@@ -44,7 +56,11 @@ export class LevelsController {
     description:
       'Fetches the sequence of campaign chapters and levels. If authenticated, includes the user progress (status, stars, saved code).',
   })
-  @ApiResponse({ status: 200, description: 'Campaign chapters and levels list.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Campaign chapters and levels list with optional user progress.',
+    type: [ChapterResponseDto],
+  })
   async getChapters(@CurrentUser() user?: SanitizedUser) {
     return this.levelsService.getChapters(user?.id);
   }
@@ -56,7 +72,11 @@ export class LevelsController {
   })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
-  @ApiResponse({ status: 200, description: 'Paginated list of community levels.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated list of community levels.',
+    type: CommunityLevelsResponseDto,
+  })
   async getCommunityLevels(
     @Query('page') page = '1',
     @Query('limit') limit = '20',
@@ -74,8 +94,21 @@ export class LevelsController {
     summary: 'Get custom levels created by the logged-in teacher',
     description: 'Requires TEACHER or ADMIN role.',
   })
-  @ApiResponse({ status: 200, description: 'List of teacher levels.' })
-  @ApiResponse({ status: 403, description: 'Forbidden. Role must be TEACHER or ADMIN.' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of teacher levels with submission and progress counts.',
+    type: [TeacherLevelListItemDto],
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized. Bearer access token is missing or invalid.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden. User role must be TEACHER or ADMIN.',
+    type: ErrorResponseDto,
+  })
   async getTeacherLevels(@CurrentUser() user: SanitizedUser) {
     return this.levelsService.getTeacherLevels(user.id);
   }
@@ -89,8 +122,26 @@ export class LevelsController {
     description:
       'Creates a custom level with configurable grid dimensions, obstacles, collectibles, and block rules.',
   })
-  @ApiResponse({ status: 201, description: 'Level created successfully.' })
-  @ApiResponse({ status: 403, description: 'Forbidden. Role must be TEACHER or ADMIN.' })
+  @ApiResponse({
+    status: 201,
+    description: 'Level created successfully.',
+    type: LevelDetailResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed (e.g. invalid grid dimensions, invalid block types, or missing configs).',
+    type: ValidationErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized. Bearer access token is missing or invalid.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden. User role must be TEACHER or ADMIN.',
+    type: ErrorResponseDto,
+  })
   async createTeacherLevel(
     @CurrentUser() user: SanitizedUser,
     @Body() dto: CreateLevelDto,
@@ -106,9 +157,31 @@ export class LevelsController {
     summary: 'Update an existing custom level',
     description: 'Teacher can update levels they created. Admin can update any level.',
   })
-  @ApiResponse({ status: 200, description: 'Level updated successfully.' })
-  @ApiResponse({ status: 403, description: 'Forbidden. Cannot edit another teacher level.' })
-  @ApiResponse({ status: 404, description: 'Level not found.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Level updated successfully.',
+    type: LevelDetailResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed or invalid level ID parameter.',
+    type: ValidationErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized. Bearer access token is missing or invalid.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden. Cannot edit another teacher level unless ADMIN.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Level not found.',
+    type: ErrorResponseDto,
+  })
   async updateTeacherLevel(
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) id: number,
@@ -125,9 +198,31 @@ export class LevelsController {
     summary: 'Delete a custom level',
     description: 'Teacher can delete their own levels. Admin can delete any level.',
   })
-  @ApiResponse({ status: 200, description: 'Level deleted successfully.' })
-  @ApiResponse({ status: 403, description: 'Forbidden. Cannot delete another teacher level.' })
-  @ApiResponse({ status: 404, description: 'Level not found.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Level deleted successfully.',
+    type: DeleteLevelResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid level ID parameter (must be an integer).',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized. Bearer access token is missing or invalid.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden. Cannot delete another teacher level unless ADMIN.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Level not found.',
+    type: ErrorResponseDto,
+  })
   async deleteTeacherLevel(
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) id: number,
@@ -143,8 +238,21 @@ export class LevelsController {
     description:
       'Returns grid layout, obstacles, allowed blocks, start/goal configs, nextLevelId, and user saved progress if authenticated.',
   })
-  @ApiResponse({ status: 200, description: 'Level details.' })
-  @ApiResponse({ status: 404, description: 'Level not found.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Level details with game configuration, nextLevelId, and optional user progress.',
+    type: LevelDetailResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid level ID parameter (must be an integer).',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Level with specified ID not found.',
+    type: ErrorResponseDto,
+  })
   async getLevelById(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user?: SanitizedUser,
@@ -164,10 +272,24 @@ export class LevelsController {
   @ApiResponse({
     status: 200,
     description:
-      'Simulation result containing isSuccess, stars, traces for step animation, and XP awarded.',
+      'Simulation result containing isSuccess, stars, traces for step animation, and XP awarded; or { saved: true } if saveOnly.',
+    type: SubmitLevelResponseDto,
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized. Login required to submit solutions.' })
-  @ApiResponse({ status: 404, description: 'Level not found.' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed on instruction code or blockCount.',
+    type: ValidationErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized. Bearer access token required to submit solutions.',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Level with specified ID not found.',
+    type: ErrorResponseDto,
+  })
   async submitSolution(
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) id: number,
