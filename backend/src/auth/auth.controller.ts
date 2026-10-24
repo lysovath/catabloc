@@ -42,6 +42,7 @@ export function getRefreshCookieOptions(): CookieOptions {
     sameSite: (isProduction ? 'none' : 'lax'),
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    ...(isProduction ? { partitioned: true } : {}),
   };
 }
 
@@ -180,6 +181,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponseDto> {
     const refreshToken = (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE_NAME];
+    console.log('Refresh token from cookie:', refreshToken); // Debugging line
     const result = await this.authService.refreshTokens(refreshToken);
     res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
