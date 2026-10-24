@@ -50,7 +50,7 @@ export default function GameHUD({
       {/* Center: Live Inventory Drawer */}
       <div className="flex items-center gap-1.5 px-3 py-1 bg-gray-100 dark:bg-gray-800 border-2 border-black rounded-md shadow-inner min-h-[36px]">
         <span className="text-[10px] font-retro font-bold text-gray-500 mr-1 uppercase">
-          Items:
+          Pack:
         </span>
         {inventory.length === 0 ? (
           <span className="text-xs text-gray-400 font-mono italic">Empty</span>
@@ -58,9 +58,9 @@ export default function GameHUD({
           inventory.map((item, idx) => (
             <div
               key={`${item}-${idx}`}
-              className="px-2 py-0.5 bg-yellow-200 border border-black rounded text-[10px] font-retro font-bold text-black flex items-center gap-1 shadow-[1px_1px_0px_#000]"
+              className="px-2 py-0.5 bg-yellow-200 border border-black rounded text-[10px] font-retro font-bold text-black flex items-center gap-1 shadow-[1px_1px_0px_#000] animate-bounce"
             >
-              {/* <span>{item.startsWith('KEY') ? '🔑' : '🪙'}</span> */}
+              <span>{item.startsWith('KEY') ? '🔑' : '🪙'}</span>
               <span>{item}</span>
             </div>
           ))
@@ -95,7 +95,7 @@ export default function GameHUD({
         </div>
 
         {/* Step Button */}
-        {/* <button
+        <button
           type="button"
           disabled={isRunning || disabled}
           onClick={onStep}
@@ -103,7 +103,7 @@ export default function GameHUD({
           className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-black border-2 border-black rounded-md font-retro text-xs font-bold shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ⏭ STEP
-        </button> */}
+        </button>
 
         {/* Primary Run / Pause / Resume / Reset Button */}
         {isRunning ? (
