@@ -181,7 +181,6 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponseDto> {
     const refreshToken = (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE_NAME];
-    console.log('Refresh token from cookie:', refreshToken); // Debugging line
     const result = await this.authService.refreshTokens(refreshToken);
     res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
