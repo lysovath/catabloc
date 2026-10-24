@@ -141,7 +141,7 @@ export class LevelsController {
   @ApiOperation({
     summary: 'Get details of a specific level',
     description:
-      'Returns grid layout, obstacles, allowed blocks, start/goal configs, and user saved progress if authenticated.',
+      'Returns grid layout, obstacles, allowed blocks, start/goal configs, nextLevelId, and user saved progress if authenticated.',
   })
   @ApiResponse({ status: 200, description: 'Level details.' })
   @ApiResponse({ status: 404, description: 'Level not found.' })
