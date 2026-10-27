@@ -182,7 +182,7 @@ export function useGameSimulation({
         stepsTaken: simResult.stepsTaken ?? (simResult.traces ? simResult.traces.length - 1 : 0),
         blocksUsed: blockCount,
         targetBlocks: level.targetBlocks || 5,
-        nextLevelId: simResult.nextLevelId || (level.order ? level.id + 1 : null),
+        nextLevelId: simResult.nextLevelId ?? level.nextLevelId ?? null,
       })
 
       // Start from trace 0
