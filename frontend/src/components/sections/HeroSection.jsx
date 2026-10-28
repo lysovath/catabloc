@@ -1,56 +1,46 @@
-import Button from '../ui/Button'
-import catLogo from '../../assets/catabloc-logo.svg'
+import { Link } from 'react-router-dom'
+import HeroGamePreview from '../home/HeroGamePreview'
+import { primaryButton, secondaryButton } from '../home/buttonStyles'
 
 /**
- * Hero section component matching the Catabloc mockup
+ * Homepage hero: pitch on the left, self-playing game preview on the right.
+ * Stacks vertically below the `lg` breakpoint.
  *
  * @param {Object} props
- * @param {() => void} [props.onStartNow] - Click handler for Start Now CTA
- * @param {string} [props.logoSrc] - Optional hero image override
- * @param {string} [props.headlineLine1='Start'] - First headline line
- * @param {string} [props.headlineLine2='Your Learning Now'] - Second headline line
- * @param {string} [props.subtitle] - Subtitle description
- * @param {string} [props.className=''] - Additional class overrides
+ * @param {string} [props.startHref='/levels'] - Where "Start playing" goes
+ * @param {string} [props.teacherHref='#teachers'] - Where "I'm a teacher" goes
  */
-export default function HeroSection({
-  onStartNow,
-  logoSrc = catLogo,
-  headlineLine1 = 'Start',
-  headlineLine2 = 'Your Learning Now',
-  subtitle = 'explore the most fun game while learning the algorithm behind it.',
-  className = '',
-}) {
+export default function HeroSection({ startHref = '/levels', teacherHref = '#teachers' }) {
   return (
-    <section className={`flex flex-col items-center justify-center text-center px-4 py-12 md:py-20 max-w-4xl mx-auto ${className}`}>
-      {/* Pixel Cat Avatar */}
-      <div className="mb-6 select-none transition-transform hover:scale-105 duration-200">
-        <img
-          src={logoSrc}
-          alt="Catabloc Character"
-          className="w-28 h-28 md:w-36 md:h-36 object-contain mx-auto [image-rendering:pixelated]"
-        />
-      </div>
+    <section className="bg-pixel-grid">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-2 lg:gap-10 lg:px-8 lg:py-24">
+        <div className="min-w-0">
+          <p className="inline-block rounded-md border border-brand-orange/30 bg-brand-peach px-3 py-1 text-xs font-semibold text-[#7a3b0c]">
+            Block-Based Coding for Beginners
+          </p>
 
-      {/* Hero Headings */}
-      <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-black leading-tight md:leading-none mb-4 font-sans">
-        {headlineLine1}
-        <span className="block mt-1">{headlineLine2}</span>
-      </h1>
+          <h1 className="mt-5 font-retro text-3xl leading-tight font-bold break-words text-black sm:text-4xl lg:text-5xl">
+            Teach a cat to think in code.
+          </h1>
 
-      {/* Hero Subtitle */}
-      <p className="text-base sm:text-lg md:text-xl text-gray-800 lowercase tracking-normal max-w-xl mx-auto mb-10 font-sans">
-        {subtitle}
-      </p>
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-gray-800">
+            Stack commands, block by block, and press Run. Every level teaches a real idea: routes,
+            sequencing, loops, and debugging — no typing required.
+          </p>
 
-      {/* 3D Retro CTA Button */}
-      <div className="mb-4">
-        <Button
-          variant="retro-3d"
-          size="lg"
-          onClick={onStartNow}
-        >
-          Start Now
-        </Button>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link to={startHref} className={primaryButton}>
+              Start playing — it&apos;s free
+            </Link>
+            <a href={teacherHref} className={secondaryButton}>
+              I&apos;m a teacher
+            </a>
+          </div>
+        </div>
+
+        <div className="flex justify-center pr-2 pb-2 lg:justify-end lg:pr-3">
+          <HeroGamePreview />
+        </div>
       </div>
     </section>
   )
