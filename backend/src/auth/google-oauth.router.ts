@@ -4,10 +4,10 @@ import {
   GoogleOAuthError,
 } from './google-oauth.service.js';
 import type {
+  AuthRole,
   GoogleOAuthCallbackResult,
   OAuthStateCookiePayload,
 } from './google-oauth.types.js';
-
 
 export const OAUTH_COOKIE_NAME = 'oauth_state';
 
@@ -49,19 +49,22 @@ function sanitizeReturnTo(returnTo?: unknown): string | undefined {
   }
   return undefined;
 }
-//creates an Express router for Google OAuth 2.0 authentication flows, including initiation and callback handling.
+
+// Creates an Express router for Google OAuth 2.0 authentication flows, supporting role parameter
 export function createGoogleOAuthRouter(
   options: GoogleOAuthRouterOptions = {},
 ): Router {
   const router = Router();
   const service = options.service ?? new GoogleOAuthService();
 
-  //login handler: generates state, PKCE, and redirects to Google OAuth consent screen
+  // Login handler: generates state, PKCE, captures role, and redirects to Google OAuth
   const handleInitiate = (req: Request, res: Response): void => {
     try {
-      //  cryptographically s
       const state = service.generateState();
       const { codeVerifier, codeChallenge } = service.generatePkce();
+
+      // Capture requested role (TEACHER | STUDENT)
+      const requestedRole: AuthRole | undefined = service.parseRole(req.query.role);
 
       // Validate and preserve optional post-login redirect path
       const returnTo = sanitizeReturnTo(req.query.returnTo);
@@ -70,6 +73,7 @@ export function createGoogleOAuthRouter(
       const payload: OAuthStateCookiePayload = {
         state,
         codeVerifier,
+        requestedRole,
         returnTo,
         createdAt: Date.now(),
       };
@@ -140,7 +144,7 @@ export function createGoogleOAuthRouter(
         return;
       }
 
-      //  Read and parse state cookie
+      // Read and parse state cookie
       const rawCookie = req.cookies?.[OAUTH_COOKIE_NAME];
       if (!rawCookie) {
         await respondWithError(
@@ -193,7 +197,7 @@ export function createGoogleOAuthRouter(
         storedPayload.codeVerifier,
       );
 
-      //Fetch OpenID Connect user profile
+      // Fetch OpenID Connect user profile
       const profile = await service.fetchUserProfile(tokens.access_token);
 
       // Security Safeguard: Verify email address ownership with Google
@@ -210,6 +214,7 @@ export function createGoogleOAuthRouter(
       const callbackResult: GoogleOAuthCallbackResult = {
         tokens,
         profile,
+        requestedRole: storedPayload.requestedRole,
         returnTo: storedPayload.returnTo,
       };
 
@@ -222,6 +227,7 @@ export function createGoogleOAuthRouter(
       res.status(200).json({
         status: 'success',
         user: profile,
+        requestedRole: storedPayload.requestedRole || 'STUDENT',
         tokens: {
           access_token: tokens.access_token,
           token_type: tokens.token_type,
@@ -254,6 +260,5 @@ export function createGoogleOAuthRouter(
 
   return router;
 }
-
 
 export const googleOAuthRouter = createGoogleOAuthRouter();

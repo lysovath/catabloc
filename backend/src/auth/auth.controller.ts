@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { AuthService } from './auth.service.js';
 import {
   SignUpDto,
@@ -31,8 +32,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import type { SanitizedUser } from '../users/index.js';
 
-const REFRESH_COOKIE_NAME = 'refreshToken';
-const REFRESH_COOKIE_OPTIONS: CookieOptions = {
+export const REFRESH_COOKIE_NAME = 'refreshToken';
+export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
@@ -45,17 +46,16 @@ const REFRESH_COOKIE_OPTIONS: CookieOptions = {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('signup')
+  @Post('signup/teacher')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Register a new user account',
+    summary: 'Register a new teacher account',
     description:
-      'Creates a new account with hashed password and generates a 6-digit numeric OTP sent via Resend for email verification.',
+      'Creates a new account hardcoded with role TEACHER and generates a 6-digit numeric OTP for email verification.',
   })
   @ApiResponse({
     status: 201,
-    description:
-      'Registration request processed. If the email is eligible, a 6-digit OTP code is dispatched.',
+    description: 'Registration request processed. If eligible, 6-digit OTP code is dispatched.',
     type: SignUpResponseDto,
   })
   @ApiResponse({
@@ -66,8 +66,51 @@ export class AuthController {
     status: 409,
     description: 'Username already taken by another account.',
   })
+  async signUpTeacher(
+    @Body() signUpDto: SignUpDto,
+  ): Promise<SignUpResponseDto> {
+    return this.authService.signUp(signUpDto, Role.TEACHER);
+  }
+
+  @Post('signup/student')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Register a new student account',
+    description:
+      'Creates a new account hardcoded with role STUDENT and generates a 6-digit numeric OTP for email verification.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Registration request processed. If eligible, 6-digit OTP code is dispatched.',
+    type: SignUpResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed.',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Username already taken.',
+  })
+  async signUpStudent(
+    @Body() signUpDto: SignUpDto,
+  ): Promise<SignUpResponseDto> {
+    return this.authService.signUp(signUpDto, Role.STUDENT);
+  }
+
+  @Post('signup')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Register a new account (default: student)',
+    description:
+      'Backwards-compatible registration endpoint defaulting to STUDENT role.',
+  })
+  @ApiResponse({
+    status: 201,
+    type: SignUpResponseDto,
+  })
   async signUp(@Body() signUpDto: SignUpDto): Promise<SignUpResponseDto> {
-    return this.authService.signUp(signUpDto);
+    return this.authService.signUp(signUpDto, Role.STUDENT);
   }
 
   @Post('verify-email')
@@ -85,10 +128,6 @@ export class AuthController {
   @ApiResponse({
     status: 400,
     description: 'Invalid or expired verification code.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Account not found.',
   })
   async verifyEmail(
     @Body() verifyEmailDto: VerifyEmailDto,
@@ -108,14 +147,6 @@ export class AuthController {
     description: 'New 6-digit verification code dispatched to email.',
     type: MessageResponseDto,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Email is already verified.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No account found with this email.',
-  })
   async resendCode(
     @Body() resendCodeDto: ResendCodeDto,
   ): Promise<MessageResponseDto> {
@@ -125,9 +156,9 @@ export class AuthController {
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Sign in to account',
+    summary: 'Unified sign in to account',
     description:
-      'Authenticates user credentials and returns a JWT Bearer access token. Strictly requires email verification.',
+      'Authenticates user credentials and returns a JWT Bearer access token containing role. Strictly requires email verification.',
   })
   @ApiResponse({
     status: 200,

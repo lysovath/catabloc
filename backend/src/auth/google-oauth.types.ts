@@ -1,3 +1,4 @@
+export type AuthRole = 'TEACHER' | 'STUDENT' | 'ADMIN';
 
 export interface GoogleOAuthConfig {
   clientId: string;
@@ -41,10 +42,11 @@ export interface GoogleUserProfile {
 export interface OAuthStateCookiePayload {
   state: string;
   codeVerifier: string;
-
+  requestedRole?: AuthRole;
   returnTo?: string;
   createdAt: number;
 }
+
 export interface GoogleOAuthCallbackQuery {
   code?: string;
   state?: string;
@@ -55,5 +57,6 @@ export interface GoogleOAuthCallbackQuery {
 export interface GoogleOAuthCallbackResult {
   tokens: GoogleOAuthTokens;
   profile: GoogleUserProfile;
+  requestedRole?: AuthRole;
   returnTo?: string;
 }

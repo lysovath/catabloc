@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import type {
+  AuthRole,
   GoogleOAuthConfig,
   GoogleOAuthTokens,
   GoogleRawUserInfo,
   GoogleUserProfile,
 } from './google-oauth.types.js';
 
-//error class for google oauth
+// Error class for Google OAuth
 export class GoogleOAuthError extends Error {
   constructor(
     message: string,
@@ -19,7 +20,7 @@ export class GoogleOAuthError extends Error {
   }
 }
 
-//service encapsulating Google OAuth 2.0 logic
+// Service encapsulating Google OAuth 2.0 logic
 export class GoogleOAuthService {
   private static readonly GOOGLE_AUTH_ENDPOINT =
     'https://accounts.google.com/o/oauth2/v2/auth';
@@ -31,7 +32,6 @@ export class GoogleOAuthService {
   private readonly config: GoogleOAuthConfig;
 
   constructor(config?: Partial<GoogleOAuthConfig>) {
-    // Resolve credentials from explicit parameters or process environment variables
     const clientId = config?.clientId ?? process.env.GOOGLE_CLIENT_ID;
     const clientSecret = config?.clientSecret ?? process.env.GOOGLE_CLIENT_SECRET;
     const redirectUri = config?.redirectUri ?? process.env.GOOGLE_REDIRECT_URI;
@@ -46,7 +46,7 @@ export class GoogleOAuthService {
     };
   }
 
-//validates that the required Google OAuth configuration is present
+  // Validates that the required Google OAuth configuration is present
   public ensureConfigured(): void {
     if (!this.config.clientId) {
       throw new GoogleOAuthError(
@@ -71,12 +71,22 @@ export class GoogleOAuthService {
     }
   }
 
-//generates a cryptographically secure random state string for CSRF protection in OAuth flows
+  // Parses and validates role query parameter ('TEACHER' | 'STUDENT')
+  public parseRole(roleInput?: unknown): AuthRole | undefined {
+    if (typeof roleInput !== 'string') return undefined;
+    const upper = roleInput.trim().toUpperCase();
+    if (upper === 'TEACHER' || upper === 'STUDENT') {
+      return upper as AuthRole;
+    }
+    return undefined;
+  }
+
+  // Generates a cryptographically secure random state string for CSRF protection in OAuth flows
   public generateState(): string {
     return crypto.randomBytes(32).toString('base64url');
   }
 
-  //generates a PKCE code verifier and its corresponding SHA-256 code challenge for enhanced security in OAuth flows
+  // Generates a PKCE code verifier and its corresponding SHA-256 code challenge for enhanced security in OAuth flows
   public generatePkce(): { codeVerifier: string; codeChallenge: string } {
     // 32 bytes gives a 43-character base64url verifier meeting the RFC 7636 length spec (43-128 chars)
     const codeVerifier = crypto.randomBytes(32).toString('base64url');
@@ -88,12 +98,6 @@ export class GoogleOAuthService {
     return { codeVerifier, codeChallenge };
   }
 
-  /**
-   * Builds the full Google OAuth 2.0 authorization URL to redirect the user to.
-   * 
-   * @param params.state Cryptographically random state parameter for CSRF verification
-   * @param params.codeChallenge Optional RFC 7636 PKCE code challenge
-   */
   public getAuthorizationUrl(params: {
     state: string;
     codeChallenge?: string;
@@ -111,7 +115,6 @@ export class GoogleOAuthService {
     searchParams.set('access_type', this.config.accessType ?? 'offline');
     searchParams.set('prompt', this.config.prompt ?? 'select_account');
 
-    // Attach PKCE parameters if generated
     if (params.codeChallenge) {
       searchParams.set('code_challenge', params.codeChallenge);
       searchParams.set('code_challenge_method', 'S256');
@@ -119,7 +122,8 @@ export class GoogleOAuthService {
 
     return url.toString();
   }
-  //validates that the received state parameter matches the expected state to prevent CSRF attacks
+
+  // Validates that the received state parameter matches the expected state in constant time
   public validateState(receivedState?: string, expectedState?: string): boolean {
     if (!receivedState || !expectedState) {
       return false;
@@ -128,7 +132,6 @@ export class GoogleOAuthService {
     const receivedBuf = Buffer.from(receivedState, 'utf-8');
     const expectedBuf = Buffer.from(expectedState, 'utf-8');
 
-    // timingSafeEqual requires buffers of identical byte length
     if (receivedBuf.length !== expectedBuf.length) {
       return false;
     }
@@ -136,12 +139,6 @@ export class GoogleOAuthService {
     return crypto.timingSafeEqual(receivedBuf, expectedBuf);
   }
 
-  /**
-   * Exchanges an authorization code for Google access and refresh tokens.
-   * 
-   * @param code Authorization code received from the callback redirect
-   * @param codeVerifier PKCE code verifier matching the challenge sent on initiate
-   */
   public async exchangeCodeForTokens(
     code: string,
     codeVerifier?: string,
@@ -201,12 +198,6 @@ export class GoogleOAuthService {
     return data as GoogleOAuthTokens;
   }
 
-  /**
-   * Fetches the user profile from Google's OpenID Connect userinfo endpoint.
-   * Validates that the primary email has been confirmed by Google.
-   * 
-   * @param accessToken Valid Google access token
-   */
   public async fetchUserProfile(accessToken: string): Promise<GoogleUserProfile> {
     if (!accessToken) {
       throw new GoogleOAuthError(
@@ -251,7 +242,6 @@ export class GoogleOAuthService {
       );
     }
 
-    // Security check: Google indicates whether the email address is verified
     return {
       id: rawInfo.sub,
       email: rawInfo.email.toLowerCase().trim(),
