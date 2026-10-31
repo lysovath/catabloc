@@ -86,12 +86,12 @@ export class LevelsController {
     return this.levelsService.getCommunityLevels(pageNum, limitNum);
   }
 
-  @Get('teacher/my-levels')
+  @Get('me')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.TEACHER, Role.ADMIN)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Get custom levels created by the logged-in teacher',
+    summary: 'Get custom levels created by the logged-in teacher. Admin return all',
     description: 'Requires TEACHER or ADMIN role.',
   })
   @ApiResponse({
@@ -113,12 +113,11 @@ export class LevelsController {
     return this.levelsService.getTeacherLevels(user.id);
   }
 
-  @Post('teacher')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.TEACHER, Role.ADMIN)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Create a new custom level (Teacher Level Creator)',
+    summary: 'Create a new custom level(Role Teacher or Admin)',
     description:
       'Creates a custom level with configurable grid dimensions, obstacles, collectibles, and block rules.',
   })
@@ -142,14 +141,14 @@ export class LevelsController {
     description: 'Forbidden. User role must be TEACHER or ADMIN.',
     type: ErrorResponseDto,
   })
-  async createTeacherLevel(
+  async createLevel(
     @CurrentUser() user: SanitizedUser,
     @Body() dto: CreateLevelDto,
   ) {
-    return this.levelsService.createTeacherLevel(user.id, dto);
+    return this.levelsService.createLevel(user.id, dto);
   }
 
-  @Patch('teacher/:id')
+  @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.TEACHER, Role.ADMIN)
   @ApiBearerAuth('JWT-auth')
@@ -182,15 +181,15 @@ export class LevelsController {
     description: 'Level not found.',
     type: ErrorResponseDto,
   })
-  async updateTeacherLevel(
+  async updateLevel(
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateLevelDto,
   ) {
-    return this.levelsService.updateTeacherLevel(user.id, id, dto, user.role);
+    return this.levelsService.updateLevel(user.id, id, dto, user.role);
   }
 
-  @Delete('teacher/:id')
+  @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.TEACHER, Role.ADMIN)
   @ApiBearerAuth('JWT-auth')
@@ -227,7 +226,7 @@ export class LevelsController {
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.levelsService.deleteTeacherLevel(user.id, id, user.role);
+    return this.levelsService.deleteLevel(user.id, id, user.role);
   }
 
   @Get(':id')

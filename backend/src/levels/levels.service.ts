@@ -241,7 +241,7 @@ export class LevelsService {
   /**
    * Teacher creates a custom level
    */
-  async createTeacherLevel(creatorId: number, dto: CreateLevelDto) {
+  async createLevel(creatorId: number, dto: CreateLevelDto) {
     const baseSlug =
       dto.slug ||
       dto.title
@@ -333,7 +333,7 @@ export class LevelsService {
   /**
    * Update teacher level
    */
-  async updateTeacherLevel(
+  async updateLevel(
     creatorId: number,
     levelId: number,
     dto: UpdateLevelDto,
@@ -386,7 +386,7 @@ export class LevelsService {
   /**
    * Delete teacher level
    */
-  async deleteTeacherLevel(creatorId: number, levelId: number, userRole: Role) {
+  async deleteLevel(creatorId: number, levelId: number, userRole: Role) {
     const level = await this.prisma.level.findUnique({
       where: { id: levelId },
     });
