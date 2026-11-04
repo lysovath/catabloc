@@ -6,7 +6,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { UsersService, SanitizedUser } from '../users/index.js';
 import { MailService } from '../mail/index.js';
 import {
@@ -24,8 +26,40 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  /**
+   * Helper to resolve an available, sanitized username.
+   * If not supplied, falls back to name or email prefix with collision handling.
+   */
+  private async resolveUniqueUsername(
+    suggestedUsername?: string,
+    fallbackEmail?: string,
+  ): Promise<string> {
+    const raw = (
+      suggestedUsername?.trim() ||
+      fallbackEmail?.split('@')[0] ||
+      'player'
+    )
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 25);
+
+    const base = raw.length >= 3 ? raw : `${raw}_${Math.floor(100 + Math.random() * 900)}`;
+
+    let candidate = base;
+    let attempts = 0;
+    while (attempts < 5) {
+      const existing = await this.usersService.findByUsername(candidate);
+      if (!existing) {
+        return candidate;
+      }
+      candidate = `${base.slice(0, 20)}_${Math.floor(1000 + Math.random() * 9000)}`;
+      attempts++;
+    }
+    return `${base.slice(0, 16)}_${Date.now().toString().slice(-6)}`;
+  }
+
   async signUp(
     signUpDto: SignUpDto,
+    role: Role = Role.STUDENT,
   ): Promise<{ message: string; email: string }> {
     const genericSuccess = {
       message:
@@ -45,11 +79,15 @@ export class AuthService {
       return genericSuccess;
     }
 
+    const resolvedUsername = signUpDto.username
+      ? signUpDto.username.trim()
+      : await this.resolveUniqueUsername(signUpDto.name, signUpDto.email);
+
     // Case 2: Account exists but is unverified (re-registration flow)
     if (existingEmail && !existingEmail.isEmailVerified) {
-      if (signUpDto.username.trim() !== existingEmail.username) {
+      if (resolvedUsername !== existingEmail.username) {
         const existingUsername = await this.usersService.findByUsername(
-          signUpDto.username,
+          resolvedUsername,
         );
         if (existingUsername && existingUsername.id !== existingEmail.id) {
           throw new ConflictException('Username is already taken');
@@ -61,7 +99,7 @@ export class AuthService {
       const verificationCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
       await this.usersService.updateUnverifiedUser(existingEmail.id, {
-        username: signUpDto.username,
+        username: resolvedUsername,
         passwordHash,
         verificationCode,
         verificationCodeExpiresAt,
@@ -69,7 +107,7 @@ export class AuthService {
 
       await this.mailService.sendVerificationOtp(
         existingEmail.email,
-        signUpDto.username.trim(),
+        resolvedUsername,
         verificationCode,
       );
 
@@ -78,7 +116,7 @@ export class AuthService {
 
     // Case 3: Completely new email
     const existingUsername = await this.usersService.findByUsername(
-      signUpDto.username,
+      resolvedUsername,
     );
     if (existingUsername) {
       throw new ConflictException('Username is already taken');
@@ -90,8 +128,9 @@ export class AuthService {
 
     const user = await this.usersService.create({
       email: signUpDto.email,
-      username: signUpDto.username,
+      username: resolvedUsername,
       passwordHash,
+      role,
       verificationCode,
       verificationCodeExpiresAt,
       isEmailVerified: false,
@@ -167,7 +206,7 @@ export class AuthService {
     return genericSuccess;
   }
 
-  async generateTokens(user: { id: number; email: string; role: string }) {
+  async generateTokens(user: { id: number; email: string; role: Role }) {
     const accessPayload = {
       sub: user.id,
       email: user.email,
@@ -178,6 +217,7 @@ export class AuthService {
     const refreshPayload = {
       sub: user.id,
       email: user.email,
+      role: user.role,
       type: 'refresh' as const,
     };
 
@@ -194,6 +234,9 @@ export class AuthService {
   ): Promise<{ accessToken: string; refreshToken: string; user: SanitizedUser }> {
     const user = await this.usersService.findByEmail(signInDto.email);
     if (!user) {
+      // Execute dummy timing compare to mitigate username enumeration via timing analysis
+      const dummySalt = '$2a$10$wK1y3s5mJ4p7Ff9pU0nLe.';
+      await bcrypt.compare(signInDto.password, dummySalt);
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -231,6 +274,7 @@ export class AuthService {
       const payload = await this.jwtService.verifyAsync<{
         sub: number;
         email: string;
+        role: Role;
         type?: string;
       }>(refreshToken);
 
@@ -252,5 +296,66 @@ export class AuthService {
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
+  }
+
+  /**
+   * Completes Google OAuth login or onboarding.
+   * If existing: logs in and preserves existing role (never overwrites from query).
+   * If new: assigns role requested during initiation (defaulting to STUDENT).
+   */
+  async handleGoogleUser(params: {
+    googleProfile: {
+      id: string;
+      email: string;
+      name: string;
+      isEmailVerified: boolean;
+      picture?: string;
+    };
+    requestedRole?: Role;
+  }): Promise<{
+    user: SanitizedUser;
+    accessToken: string;
+    refreshToken: string;
+    isNewUser: boolean;
+  }> {
+    const { googleProfile, requestedRole } = params;
+    const email = googleProfile.email.toLowerCase().trim();
+
+    let user = await this.usersService.findByEmail(email);
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      const role =
+        requestedRole && (requestedRole === Role.TEACHER || requestedRole === Role.STUDENT)
+          ? requestedRole
+          : Role.STUDENT;
+
+      const username = await this.resolveUniqueUsername(
+        googleProfile.name,
+        email,
+      );
+
+      // Generate a strong random password hash for OAuth accounts
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 10);
+
+      user = await this.usersService.create({
+        email,
+        username,
+        passwordHash,
+        role,
+        isEmailVerified: googleProfile.isEmailVerified,
+      });
+    }
+
+    const { accessToken, refreshToken } = await this.generateTokens(user);
+
+    return {
+      user: this.usersService.sanitize(user),
+      accessToken,
+      refreshToken,
+      isNewUser,
+    };
   }
 }
