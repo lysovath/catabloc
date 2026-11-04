@@ -1,62 +1,29 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
-import { useAuth } from '../context'
+import { useAuth } from '../features/auth'
+import { useGetMeQuery, useLogoutMutation } from '../api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
-
 export default function DashboardPage() {
-  const { user, logout, fetchWithAuth, setUser } = useAuth()
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [profileData, setProfileData] = useState(user)
-  const [isRefreshing, setIsRefreshing] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [logout] = useLogoutMutation()
 
-  // Verify Bearer token by fetching fresh /auth/me
-  useEffect(() => {
-    let isMounted = true
-
-    async function loadFreshProfile() {
-      try {
-        const response = await fetchWithAuth(`${API_BASE_URL}/auth/me`)
-        if (response.ok) {
-          const freshData = await response.json()
-          if (isMounted) {
-            setProfileData(freshData)
-            setUser(freshData)
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch /auth/me:', err)
-      }
-    }
-
-    loadFreshProfile()
-
-    return () => {
-      isMounted = false
-    }
-  }, [fetchWithAuth, setUser])
+  // Verify the Bearer token by fetching a fresh /auth/me (also kept in the auth slice)
+  const { data: profileData, refetch, isFetching: isRefreshing } = useGetMeQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  })
 
   const handleRefreshProfile = async () => {
-    setIsRefreshing(true)
     setStatusMessage('')
     try {
-      const response = await fetchWithAuth(`${API_BASE_URL}/auth/me`)
-      if (response.ok) {
-        const data = await response.json()
-        setProfileData(data)
-        setUser(data)
-        setStatusMessage('PROFILE SYNCHRONIZED VIA BEARER TOKEN!')
-      } else {
-        setStatusMessage('FAILED TO FETCH /auth/me')
-      }
-    } catch {
-      setStatusMessage('NETWORK ERROR')
-    } finally {
-      setIsRefreshing(false)
+      await refetch().unwrap()
+      setStatusMessage('PROFILE SYNCHRONIZED VIA BEARER TOKEN!')
+    } catch (err) {
+      setStatusMessage(err?.status === 'FETCH_ERROR' ? 'NETWORK ERROR' : 'FAILED TO FETCH /auth/me')
     }
   }
 

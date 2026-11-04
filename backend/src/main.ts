@@ -10,7 +10,7 @@ import {
   createGoogleOAuthRouter,
   GoogleOAuthCallbackResult,
   REFRESH_COOKIE_NAME,
-  REFRESH_COOKIE_OPTIONS,
+  getRefreshCookieOptions,
   AuthService,
 } from './auth/index.js';
 
@@ -27,8 +27,20 @@ async function bootstrap() {
   });
 
   const authService = app.get(AuthService);
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.set('trust proxy', 1);
 
   app.use(cookieParser());
+  const corsOriginsRaw = process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || '';
+  const corsOrigins = corsOriginsRaw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.enableCors({
+    origin: corsOrigins.length > 0 ? corsOrigins : [],
+    credentials: true,
+  });
 
   // Mount Google OAuth router with full NestJS user persistence & role integration
   const googleRouter = createGoogleOAuthRouter({
@@ -49,7 +61,7 @@ async function bootstrap() {
       res.cookie(
         REFRESH_COOKIE_NAME,
         authData.refreshToken,
-        REFRESH_COOKIE_OPTIONS,
+        getRefreshCookieOptions(),
       );
 
       // Return standardized JSON response
@@ -65,10 +77,7 @@ async function bootstrap() {
 
   app.use('/auth/google', googleRouter);
 
-  app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',').map((origin) => origin.trim()) ?? [],
-    credentials: true,
-  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

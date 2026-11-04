@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../../context'
+import { useAuth } from '../../features/auth'
 
 /**
  * Route wrapper that ensures the user is authenticated.

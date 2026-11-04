@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
-import { useAuth } from '../context'
+import { useAuth } from '../features/auth'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**
