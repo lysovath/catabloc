@@ -87,8 +87,9 @@ function GameArena({ level, isAuthenticated }) {
 
   // Initial workspace: server-saved code, else (guests) code saved in this browser, else empty
   const [workspaceBlocks, setWorkspaceBlocks] = useState(() => {
-    if (Array.isArray(level.userProgress?.savedCode)) {
-      return ensureBlockIds(level.userProgress.savedCode)
+    const serverSavedCode = level.progress?.savedCode || level.userProgress?.savedCode
+    if (Array.isArray(serverSavedCode)) {
+      return ensureBlockIds(serverSavedCode)
     }
     if (!isAuthenticated) {
       const guestProg = selectGuestProgress(store.getState(), level.id)

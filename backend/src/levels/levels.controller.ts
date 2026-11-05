@@ -113,6 +113,7 @@ export class LevelsController {
     return this.levelsService.getTeacherLevels(user.id);
   }
 
+  @Post('')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.TEACHER, Role.ADMIN)
   @ApiBearerAuth('JWT-auth')
