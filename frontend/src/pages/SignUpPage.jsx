@@ -30,6 +30,7 @@ export default function SignUpPage() {
     password: '',
     confirmPassword: '',
   })
+  const [role, setRole] = useState('STUDENT')
 
   const [otpCode, setOtpCode] = useState('')
   const [error, setError] = useState('')
@@ -60,6 +61,7 @@ export default function SignUpPage() {
         email: formData.email,
         username: formData.username,
         password: formData.password,
+        role,
       }).unwrap()
       setStep('verify')
       setSuccessInfo(`Verification code dispatched to ${formData.email}!`)
@@ -83,11 +85,13 @@ export default function SignUpPage() {
         code: otpCode.trim(),
       }).unwrap()
       // Seamlessly auto-login using the credentials from registration
-      await login({
+      const { user } = await login({
         email: formData.email,
         password: formData.password,
       }).unwrap()
-      navigate('/levels', { replace: true })
+      const destination =
+        user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher/games' : '/levels'
+      navigate(destination, { replace: true })
     } catch (err) {
       setError(err.message || 'Verification or sign-in failed. Please check the code.')
     }
@@ -140,6 +144,32 @@ export default function SignUpPage() {
 
               {/* Sign Up Form */}
               <form onSubmit={handleRegisterSubmit} className="space-y-4 sm:space-y-5">
+                <fieldset className="space-y-2">
+                  <legend className="font-retro font-bold text-sm sm:text-base text-black tracking-wide">
+                    ACCOUNT TYPE
+                  </legend>
+                  {[
+                    { value: 'STUDENT', label: 'Student' },
+                    { value: 'TEACHER', label: 'Teacher' },
+                  ].map((option) => (
+                    <label
+                      key={option.value}
+                      className="flex items-center gap-3 rounded-md border-2 border-black bg-white px-4 py-3 font-retro text-sm shadow-[3px_3px_0px_#000] cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="role"
+                        value={option.value}
+                        checked={role === option.value}
+                        onChange={() => setRole(option.value)}
+                        disabled={loading}
+                        className="accent-blue-600"
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </fieldset>
+
                 <Input
                   label="Email"
                   type="email"

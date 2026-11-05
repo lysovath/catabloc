@@ -8,8 +8,8 @@ import { toApiError } from './errors'
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     signup: builder.mutation({
-      query: ({ email, username, password }) => ({
-        url: '/auth/signup',
+      query: ({ email, username, password, role = 'STUDENT' }) => ({
+        url: role === 'TEACHER' ? '/auth/signup/teacher' : '/auth/signup/student',
         method: 'POST',
         body: { email, username, password },
       }),

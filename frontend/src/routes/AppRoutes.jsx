@@ -26,7 +26,7 @@ export default function AppRoutes() {
       <Route
         path="/create-game"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
             <TeacherGamesPage />
           </ProtectedRoute>
         }
@@ -34,7 +34,7 @@ export default function AppRoutes() {
       <Route
         path="/teacher/games"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
             <TeacherGamesPage />
           </ProtectedRoute>
         }

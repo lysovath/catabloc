@@ -36,20 +36,24 @@ export default function SignInPage() {
     setError('')
   }
 
+  const navigateAfterLogin = (user) => {
+    const defaultDestination =
+      user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher/games' : '/levels'
+    const destination = location.state?.from?.pathname || defaultDestination
+    navigate(destination, { replace: true })
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setNotice('')
 
     try {
-      await login({
+      const { user } = await login({
         email: formData.email,
         password: formData.password,
       }).unwrap()
-
-      // Redirect to origin route or default to /dashboard
-      const destination = location.state?.from?.pathname || '/levels'
-      navigate(destination, { replace: true })
+      navigateAfterLogin(user)
     } catch (err) {
       if (err.isUnverified) {
         setUnverifiedMode(true)
@@ -75,12 +79,11 @@ export default function SignInPage() {
         code: otpCode.trim(),
       }).unwrap()
       if (formData.password) {
-        await login({
+        const { user } = await login({
           email: formData.email,
           password: formData.password,
         }).unwrap()
-        const destination = location.state?.from?.pathname || '/dashboard'
-        navigate(destination, { replace: true })
+        navigateAfterLogin(user)
       } else {
         setUnverifiedMode(false)
         setOtpCode('')
