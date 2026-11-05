@@ -16,7 +16,7 @@ export class MailService {
     const apiKey = this.configService.get<string>('RESEND_API_KEY');
     this.mailFrom =
       this.configService.get<string>('MAIL_FROM') ||
-      'Catabloc <onboarding@resend.dev>';
+      'Catabloc <noreply@catabloc.tech>';
 
     if (apiKey) {
       this.resend = new Resend(apiKey);

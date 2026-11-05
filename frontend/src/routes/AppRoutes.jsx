@@ -7,6 +7,7 @@ import {
   DashboardPage,
   LevelsPage,
   GamePage,
+  TeacherGamesPage,
   NotFoundPage,
 } from '../pages'
 
@@ -22,14 +23,30 @@ export default function AppRoutes() {
       <Route path="/signin" element={<SignInPage />} />
       <Route path="/levels" element={<LevelsPage />} />
       <Route path="/game/:id" element={<GamePage />} />
-      {/* <Route
+      <Route
+        path="/create-game"
+        element={
+          <ProtectedRoute>
+            <TeacherGamesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/games"
+        element={
+          <ProtectedRoute>
+            <TeacherGamesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/dashboard"
         element={
           <ProtectedRoute>
             <DashboardPage />
           </ProtectedRoute>
         }
-      /> */}
+      />
       {LevelPreviewPage && <Route path="/preview/level" element={<LevelPreviewPage />} />}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

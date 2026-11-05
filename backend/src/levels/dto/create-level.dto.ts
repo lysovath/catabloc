@@ -43,13 +43,13 @@ export class CreateLevelDto {
   @IsEnum(Difficulty)
   difficulty: Difficulty;
 
-  @ApiProperty({ example: 5, description: 'Grid width (columns)', minimum: 3, maximum: 20 })
+  @ApiProperty({ example: 5, description: 'Grid width (columns)', minimum: 3, maximum: 10 })
   @IsNumber()
   @Min(3)
   @Max(20)
   gridWidth: number;
 
-  @ApiProperty({ example: 5, description: 'Grid height (rows)', minimum: 3, maximum: 20 })
+  @ApiProperty({ example: 5, description: 'Grid height (rows)', minimum: 3, maximum: 10 })
   @IsNumber()
   @Min(3)
   @Max(20)

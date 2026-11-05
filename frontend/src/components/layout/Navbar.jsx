@@ -7,17 +7,6 @@ import catLogo from '../../assets/catabloc-logo.svg'
  * Reusable Navbar component with dark theme (#0D0D0D),
  * glowing bottom border using the brand theme blue, pixel typography,
  * and 3D arcade CTA button anchored strictly within the theme color palette.
- *
- * @param {Object} props
- * @param {Array<{ label: string, href: string }>} [props.links] - Navigation links
- * @param {boolean} [props.showLinks=true] - Whether to show navigation links
- * @param {string} [props.brandName='CATABLOC'] - Brand title
- * @param {string} [props.logoSrc] - Optional logo override
- * @param {string} [props.signUpText='SIGN UP'] - Sign up button label
- * @param {string} [props.signUpHref='/signup'] - Route for sign up button
- * @param {boolean} [props.showSignUp=true] - Whether to display the sign up button
- * @param {() => void} [props.onSignUp] - Optional click handler for sign up button
- * @param {string} [props.className=''] - Additional class overrides
  */
 export default function Navbar({
   links = [
@@ -38,6 +27,8 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
+
+  const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN'
 
   const handleSignUpClick = () => {
     if (onSignUp) {
@@ -90,11 +81,18 @@ export default function Navbar({
           {/* CTA Button: Retro 3D Arcade Button Styled within Brand Theme Blue */}
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-3">
+              {/* {isTeacherOrAdmin && (
+                <Link
+                  to="/create-game"
+                  className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-3.5 py-2 rounded-xs border-2 border-black bg-yellow-400 hover:bg-yellow-300 text-black shadow-[0_4px_0_#9a7300] active:translate-y-[2px] active:shadow-[0_1px_0_#9a7300] cursor-pointer transition-all duration-100 select-none flex items-center gap-1.5"
+                >
+                  <span>STUDIO</span>
+                </Link>
+              )} */}
               <Link
                 to="/dashboard"
                 className="font-retro text-xs md:text-sm font-bold uppercase tracking-wider px-4 py-2 rounded-xs border-2 border-black bg-brand-blue hover:bg-brand-blue-hover text-white shadow-[0_4px_0_#06006e] active:translate-y-[2px] active:shadow-[0_1px_0_#06006e] cursor-pointer transition-all duration-100 select-none flex items-center gap-2"
               >
-                <span>🎮</span>
                 <span>{user?.username || 'DASHBOARD'}</span>
               </Link>
             </div>
@@ -116,12 +114,22 @@ export default function Navbar({
           {(showSignUp || hasLinks || isAuthenticated) && (
             <div className="flex items-center gap-3 sm:hidden">
               {isAuthenticated ? (
-                <Link
-                  to="/dashboard"
-                  className="font-retro text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-xs border-2 border-black bg-brand-blue text-white shadow-[0_3px_0_#06006e]"
-                >
-                  {user?.username || 'DASHBOARD'}
-                </Link>
+                <div className="flex items-center gap-2">
+                  {isTeacherOrAdmin && (
+                    <Link
+                      to="/create-game"
+                      className="font-retro text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-xs border-2 border-black bg-yellow-400 text-black shadow-[0_3px_0_#9a7300]"
+                    >
+                      STUDIO
+                    </Link>
+                  )}
+                  <Link
+                    to="/dashboard"
+                    className="font-retro text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-xs border-2 border-black bg-brand-blue text-white shadow-[0_3px_0_#06006e]"
+                  >
+                    {user?.username || 'DASHBOARD'}
+                  </Link>
+                </div>
               ) : (
                 showSignUp && (
                   <button

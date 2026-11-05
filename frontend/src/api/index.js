@@ -8,4 +8,14 @@ export {
   useLogoutMutation,
   useGetMeQuery,
 } from './authApi'
-export { levelsApi, useGetChaptersQuery, useGetLevelQuery, useSubmitLevelMutation } from './levelsApi'
+export {
+  levelsApi,
+  useGetChaptersQuery,
+  useGetCommunityLevelsQuery,
+  useGetTeacherLevelsQuery,
+  useGetLevelQuery,
+  useCreateLevelMutation,
+  useUpdateLevelMutation,
+  useDeleteLevelMutation,
+  useSubmitLevelMutation,
+} from './levelsApi'
