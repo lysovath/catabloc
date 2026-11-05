@@ -1,6 +1,7 @@
 export { default as LandingPage } from './LandingPage'
 export { default as SignUpPage } from './SignUpPage'
 export { default as SignInPage } from './SignInPage'
+export { default as GoogleOAuthCallbackPage } from './GoogleOAuthCallbackPage'
 export { default as DashboardPage } from './DashboardPage'
 export { default as LevelsPage } from './LevelsPage'
 export { default as GamePage } from './GamePage'

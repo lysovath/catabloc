@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Navbar } from '../components/layout'
-import { Input, Button, CatDialogue, OtpInput } from '../components/ui'
+import {
+  Input,
+  Button,
+  CatDialogue,
+  OtpInput,
+  GoogleOAuthButton,
+} from '../components/ui'
 import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
@@ -237,6 +243,10 @@ export default function SignInPage() {
                 >
                   {loading ? 'SIGNING IN...' : 'SIGN IN'}
                 </Button>
+              </div>
+
+              <div className="pt-2">
+                <GoogleOAuthButton returnTo={location.state?.from?.pathname} />
               </div>
 
               {/* Navigation to Sign Up */}

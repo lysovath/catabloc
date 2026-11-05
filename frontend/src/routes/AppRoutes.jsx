@@ -4,6 +4,7 @@ import {
   LandingPage,
   SignUpPage,
   SignInPage,
+  GoogleOAuthCallbackPage,
   DashboardPage,
   LevelsPage,
   GamePage,
@@ -21,6 +22,7 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/signin" element={<SignInPage />} />
+      <Route path="/auth/callback" element={<GoogleOAuthCallbackPage />} />
       <Route path="/levels" element={<LevelsPage />} />
       <Route path="/game/:id" element={<GamePage />} />
       <Route

@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/layout'
-import { Input, Button, CatDialogue, OtpInput } from '../components/ui'
+import {
+  Input,
+  Button,
+  CatDialogue,
+  OtpInput,
+  GoogleOAuthButton,
+} from '../components/ui'
 import {
   useSignupMutation,
   useVerifyEmailMutation,
@@ -234,6 +240,10 @@ export default function SignUpPage() {
                   </Link>
                 </div>
               </form>
+
+              <div className="mt-4">
+                <GoogleOAuthButton role={role} />
+              </div>
             </>
           ) : (
             <>
