@@ -7,4 +7,7 @@ export * from './guards/roles.guard.js';
 export * from './decorators/current-user.decorator.js';
 export * from './decorators/roles.decorator.js';
 export * from './dto/index.js';
+export * from './google-oauth.types.js';
+export * from './google-oauth.router.js';
+export * from './google-oauth.service.js';
 

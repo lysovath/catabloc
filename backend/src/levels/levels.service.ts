@@ -101,6 +101,84 @@ export class LevelsService {
   }
 
   /**
+   * Resolves the next level ID in the official campaign sequence.
+   * 1. Finds the next published official level in the same chapter (order ASC, id ASC).
+   * 2. If at the end of the chapter, finds the first published official level in the next published chapter.
+   * Returns null if non-official, unassigned to a chapter, or at the end of the campaign.
+   */
+  async resolveNextLevelId(level: {
+    id: number;
+    chapterId: number | null;
+    order: number | null;
+    isOfficial: boolean;
+    chapter?: { order: number } | null;
+  }): Promise<number | null> {
+    if (!level.isOfficial || !level.chapterId) {
+      return null;
+    }
+
+    // 1. Same chapter: next published official level ordered by order ASC, id ASC
+    const sameChapterNext = await this.prisma.level.findFirst({
+      where: {
+        chapterId: level.chapterId,
+        isPublished: true,
+        isOfficial: true,
+        OR: [
+          { order: { gt: level.order ?? 0 } },
+          { order: level.order ?? 0, id: { gt: level.id } },
+        ],
+      },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+
+    if (sameChapterNext) {
+      return sameChapterNext.id;
+    }
+
+    // 2. Next chapter: find current chapter's order
+    let currentChapterOrder = level.chapter?.order;
+    if (currentChapterOrder === undefined) {
+      const currentChapter = await this.prisma.chapter.findUnique({
+        where: { id: level.chapterId },
+        select: { order: true },
+      });
+      currentChapterOrder = currentChapter?.order;
+    }
+
+    if (currentChapterOrder === undefined) {
+      return null;
+    }
+
+    // Find next published chapter
+    const nextChapter = await this.prisma.chapter.findFirst({
+      where: {
+        isPublished: true,
+        order: { gt: currentChapterOrder },
+      },
+      orderBy: { order: 'asc' },
+      select: { id: true },
+    });
+
+    if (!nextChapter) {
+      return null;
+    }
+
+    // First published official level in next chapter
+    const nextChapterFirstLevel = await this.prisma.level.findFirst({
+      where: {
+        chapterId: nextChapter.id,
+        isPublished: true,
+        isOfficial: true,
+      },
+      orderBy: [{ order: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+
+    return nextChapterFirstLevel ? nextChapterFirstLevel.id : null;
+  }
+
+  /**
    * Get single level with full game configurations and optional user progress
    */
   async getLevelById(levelId: number, userId?: number) {
@@ -119,6 +197,8 @@ export class LevelsService {
     if (!level) {
       throw new NotFoundException(`Level with ID ${levelId} not found`);
     }
+
+    const nextLevelId = await this.resolveNextLevelId(level);
 
     let progress: {
       status: LevelStatus;
@@ -153,6 +233,7 @@ export class LevelsService {
 
     return {
       ...level,
+      nextLevelId,
       progress,
     };
   }
@@ -160,7 +241,7 @@ export class LevelsService {
   /**
    * Teacher creates a custom level
    */
-  async createTeacherLevel(creatorId: number, dto: CreateLevelDto) {
+  async createLevel(creatorId: number, dto: CreateLevelDto) {
     const baseSlug =
       dto.slug ||
       dto.title
@@ -252,7 +333,7 @@ export class LevelsService {
   /**
    * Update teacher level
    */
-  async updateTeacherLevel(
+  async updateLevel(
     creatorId: number,
     levelId: number,
     dto: UpdateLevelDto,
@@ -305,7 +386,7 @@ export class LevelsService {
   /**
    * Delete teacher level
    */
-  async deleteTeacherLevel(creatorId: number, levelId: number, userRole: Role) {
+  async deleteLevel(creatorId: number, levelId: number, userRole: Role) {
     const level = await this.prisma.level.findUnique({
       where: { id: levelId },
     });
@@ -331,6 +412,11 @@ export class LevelsService {
   async submitSolution(userId: number, levelId: number, dto: SubmitLevelDto) {
     const level = await this.prisma.level.findUnique({
       where: { id: levelId },
+      include: {
+        chapter: {
+          select: { order: true },
+        },
+      },
     });
 
     if (!level) {
@@ -428,29 +514,17 @@ export class LevelsService {
       });
 
       // Unlock next level in campaign if part of a chapter
-      let nextLevelId: number | null = null;
-      if (level.chapterId) {
-        const nextLevel = await this.prisma.level.findFirst({
-          where: {
-            chapterId: level.chapterId,
-            order: { gt: level.order ?? undefined },
-            isPublished: true,
+      const nextLevelId = await this.resolveNextLevelId(level);
+      if (nextLevelId) {
+        await this.prisma.userLevelProgress.upsert({
+          where: { userId_levelId: { userId, levelId: nextLevelId } },
+          update: {},
+          create: {
+            userId,
+            levelId: nextLevelId,
+            status: LevelStatus.UNLOCKED,
           },
-          orderBy: { order: 'asc' },
         });
-
-        if (nextLevel) {
-          nextLevelId = nextLevel.id;
-          await this.prisma.userLevelProgress.upsert({
-            where: { userId_levelId: { userId, levelId: nextLevel.id } },
-            update: {},
-            create: {
-              userId,
-              levelId: nextLevel.id,
-              status: LevelStatus.UNLOCKED,
-            },
-          });
-        }
       }
 
       // Record submission log
