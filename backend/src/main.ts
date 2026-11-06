@@ -63,16 +63,19 @@ async function bootstrap() {
         authData.refreshToken,
         getRefreshCookieOptions(),
       );
+      const frontendBaseUrl  = corsOrigins[0]?.replace(/\/$/, '') || 'http://localhost:5173';
+      const targetPath =
+      authData.user.role === Role.TEACHER
+        ? '/teacher/games'
+        : '/dashboard';
+    const redirectUrl = new URL(
+      result.returnTo || targetPath,
+      frontendBaseUrl,
+    ).toString();
+    // Redirect user browser back to frontend
+    res.redirect(302, redirectUrl);
+  },
 
-      // Return standardized JSON response
-      res.status(200).json({
-        status: 'success',
-        accessToken: authData.accessToken,
-        user: authData.user,
-        isNewUser: authData.isNewUser,
-        returnTo: result.returnTo,
-      });
-    },
   });
 
   app.use('/auth/google', googleRouter);
