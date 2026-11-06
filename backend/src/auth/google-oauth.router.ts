@@ -14,7 +14,7 @@ export const OAUTH_COOKIE_NAME = 'oauth_state';
 export const OAUTH_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true, // Prevents client-side scripts from reading the token (mitigates XSS)
   secure: process.env.NODE_ENV === 'production', // Transmitted only over HTTPS in production
-  sameSite: 'lax', // Required for cookie transmission on top-level cross-site redirect from Google
+  sameSite: 'none', // Required for cookie transmission on top-level cross-site redirect from Google
   maxAge: 10 * 60 * 1000, // 10 minutes lifespan (prevents lingering stale state)
   path: '/',
 };
