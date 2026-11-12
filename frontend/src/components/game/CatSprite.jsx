@@ -1,16 +1,18 @@
+import { useRef } from 'react'
+
 /**
- * Direction rotation mapping (assuming default sprite faces NORTH)
+ * Direction rotation mapping in degrees (assuming default sprite faces NORTH)
  */
-const DIRECTION_ROTATION = {
-  NORTH: 'rotate-0',
-  EAST: 'rotate-90',
-  SOUTH: 'rotate-180',
-  WEST: '-rotate-90',
+const DIRECTION_DEGREES = {
+  NORTH: 0,
+  EAST: 90,
+  SOUTH: 180,
+  WEST: 270,
 }
 
 /**
  * CatSprite Component
- * Pixel art mascot with directional rotation, leap arc physics, and status expressions.
+ * Pixel art mascot with continuous directional rotation, leap arc physics, and status expressions.
  */
 export default function CatSprite({
   direction = 'NORTH',
@@ -19,7 +21,17 @@ export default function CatSprite({
   isDizzy = false,
   className = '',
 }) {
-  const rotationClass = DIRECTION_ROTATION[direction] || 'rotate-0'
+  const currentAngleRef = useRef(DIRECTION_DEGREES[direction] ?? 0)
+
+  const targetBase = DIRECTION_DEGREES[direction] ?? 0
+  const currentAngle = currentAngleRef.current
+
+  // Compute the shortest modular angular difference in (-180, 180]
+  // This guarantees a 90-degree turn always smoothly rotates by 90 degrees (or -90 degrees)
+  // rather than wrapping all the way around by 270 degrees.
+  const diff = ((targetBase - (currentAngle % 360) + 540) % 360) - 180
+  const continuousAngle = currentAngle + diff
+  currentAngleRef.current = continuousAngle
 
   return (
     <div
@@ -27,9 +39,10 @@ export default function CatSprite({
         isJumping ? 'scale-125 -translate-y-3 z-30 drop-shadow-[0_10px_8px_rgba(0,0,0,0.5)]' : 'z-20'
       } ${isCheering ? 'animate-bounce' : ''} ${className}`}
     >
-      {/* Directional Rotating Body */}
+      {/* Directional Rotating Body with continuous transform */}
       <div
-        className={`w-4/5 h-4/5 max-w-[48px] max-h-[48px] flex items-center justify-center transition-transform duration-300 ${rotationClass} ${
+        style={{ transform: `rotate(${continuousAngle}deg)` }}
+        className={`w-4/5 h-4/5 max-w-[48px] max-h-[48px] flex items-center justify-center transition-transform duration-300 ease-out ${
           isDizzy ? 'animate-spin' : ''
         }`}
       >
