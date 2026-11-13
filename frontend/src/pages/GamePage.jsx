@@ -7,6 +7,7 @@ import {
   BlockToolbox,
   BlockWorkspace,
   LevelSuccessModal,
+  HintButton,
   createBlockId,
 } from '../components/game'
 import { useGameSimulation } from '../hooks/useGameSimulation'
@@ -273,6 +274,17 @@ export default function GamePage() {
               <span>Grid: {level.gridWidth}x{level.gridHeight}</span>
               <span>•</span>
               <span>Goal: ({level.goalConfig?.x}, {level.goalConfig?.y})</span>
+            </div>
+
+            {/* AI Socratic Hint Button with 10s cooldown */}
+            <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+              <HintButton
+                level={level}
+                workspaceBlocks={workspaceBlocks}
+                lastError={errorMessage}
+                simulationState={simulationState}
+                disabled={simulationState === 'RUNNING'}
+              />
             </div>
           </div>
         </div>
