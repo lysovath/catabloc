@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import PropTypes from 'prop-types'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const MAX_HINTS_PER_LEVEL = 3
@@ -171,13 +170,4 @@ export default function HintButton({
       )}
     </div>
   )
-}
-
-HintButton.propTypes = {
-  level: PropTypes.object,
-  workspaceBlocks: PropTypes.array,
-  lastError: PropTypes.string,
-  simulationState: PropTypes.string,
-  disabled: PropTypes.bool,
-  className: PropTypes.string,
 }
