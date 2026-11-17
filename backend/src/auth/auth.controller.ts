@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import { AuthService } from './auth.service.js';
 import {
   SignUpDto,
@@ -31,31 +32,38 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import type { SanitizedUser } from '../users/index.js';
 
-const REFRESH_COOKIE_NAME = 'refreshToken';
-const REFRESH_COOKIE_OPTIONS: CookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-};
+export const REFRESH_COOKIE_NAME = 'refreshToken';
+
+export function getRefreshCookieOptions(): CookieOptions {
+  const isProduction = process.env.NODE_ENV === 'production';
+  const sameSiteEnv = process.env.COOKIE_SAME_SITE as CookieOptions['sameSite'];
+
+  return {
+    httpOnly: true,
+    secure: isProduction ? true : process.env.COOKIE_SECURE === 'true',
+    sameSite: sameSiteEnv ?? (isProduction ? 'none' : 'lax'),
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    ...(isProduction ? { partitioned: true } : {}),
+    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+  };
+}
 
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('signup')
+  @Post('signup/teacher')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Register a new user account',
+    summary: 'Register a new teacher account',
     description:
-      'Creates a new account with hashed password and generates a 6-digit numeric OTP sent via Resend for email verification.',
+      'Creates a new account hardcoded with role TEACHER and generates a 6-digit numeric OTP for email verification.',
   })
   @ApiResponse({
     status: 201,
-    description:
-      'Registration request processed. If the email is eligible, a 6-digit OTP code is dispatched.',
+    description: 'Registration request processed. If eligible, 6-digit OTP code is dispatched.',
     type: SignUpResponseDto,
   })
   @ApiResponse({
@@ -66,8 +74,51 @@ export class AuthController {
     status: 409,
     description: 'Username already taken by another account.',
   })
+  async signUpTeacher(
+    @Body() signUpDto: SignUpDto,
+  ): Promise<SignUpResponseDto> {
+    return this.authService.signUp(signUpDto, Role.TEACHER);
+  }
+
+  @Post('signup/student')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Register a new student account',
+    description:
+      'Creates a new account hardcoded with role STUDENT and generates a 6-digit numeric OTP for email verification.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Registration request processed. If eligible, 6-digit OTP code is dispatched.',
+    type: SignUpResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed.',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Username already taken.',
+  })
+  async signUpStudent(
+    @Body() signUpDto: SignUpDto,
+  ): Promise<SignUpResponseDto> {
+    return this.authService.signUp(signUpDto, Role.STUDENT);
+  }
+
+  @Post('signup')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Register a new account (default: student)',
+    description:
+      'Backwards-compatible registration endpoint defaulting to STUDENT role.',
+  })
+  @ApiResponse({
+    status: 201,
+    type: SignUpResponseDto,
+  })
   async signUp(@Body() signUpDto: SignUpDto): Promise<SignUpResponseDto> {
-    return this.authService.signUp(signUpDto);
+    return this.authService.signUp(signUpDto, Role.STUDENT);
   }
 
   @Post('verify-email')
@@ -85,10 +136,6 @@ export class AuthController {
   @ApiResponse({
     status: 400,
     description: 'Invalid or expired verification code.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Account not found.',
   })
   async verifyEmail(
     @Body() verifyEmailDto: VerifyEmailDto,
@@ -108,14 +155,6 @@ export class AuthController {
     description: 'New 6-digit verification code dispatched to email.',
     type: MessageResponseDto,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Email is already verified.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'No account found with this email.',
-  })
   async resendCode(
     @Body() resendCodeDto: ResendCodeDto,
   ): Promise<MessageResponseDto> {
@@ -125,9 +164,9 @@ export class AuthController {
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Sign in to account',
+    summary: 'Unified sign in to account',
     description:
-      'Authenticates user credentials and returns a JWT Bearer access token. Strictly requires email verification.',
+      'Authenticates user credentials and returns a JWT Bearer access token containing role. Strictly requires email verification.',
   })
   @ApiResponse({
     status: 200,
@@ -147,7 +186,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResponseDto> {
     const result = await this.authService.signIn(signInDto);
-    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
       accessToken: result.accessToken,
       user: result.user,
@@ -176,7 +215,7 @@ export class AuthController {
   ): Promise<SignInResponseDto> {
     const refreshToken = (req.cookies as Record<string, string> | undefined)?.[REFRESH_COOKIE_NAME];
     const result = await this.authService.refreshTokens(refreshToken);
-    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, REFRESH_COOKIE_OPTIONS);
+    res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
     return {
       accessToken: result.accessToken,
       user: result.user,
@@ -195,12 +234,8 @@ export class AuthController {
     type: MessageResponseDto,
   })
   logout(@Res({ passthrough: true }) res: Response): MessageResponseDto {
-    res.clearCookie(REFRESH_COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    });
+    const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
+    res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
     return { message: 'Logged out successfully.' };
   }
 

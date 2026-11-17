@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../context'
+import { useDispatch, useStore } from 'react-redux'
+import { useAuth } from '../features/auth'
+import { guestCodeSaved, guestLevelCompleted, selectGuestProgress } from '../features/guest'
+import { useGetLevelQuery } from '../api'
 import {
   GameHUD,
   GameGrid,
@@ -11,13 +14,6 @@ import {
   createBlockId,
 } from '../components/game'
 import { useGameSimulation } from '../hooks/useGameSimulation'
-import {
-  getGuestProgress,
-  saveGuestLevelSuccess,
-  saveGuestCode,
-} from '../utils/guestProgress'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
 function ensureBlockIds(blocks) {
   if (!Array.isArray(blocks)) return []
@@ -30,68 +26,78 @@ function ensureBlockIds(blocks) {
   }))
 }
 
+function LoadingScreen({ id }) {
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-6 text-center select-none">
+      <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
+      <h2 className="font-retro text-base font-bold text-black">
+        LOADING LEVEL #{id}...
+      </h2>
+      <p className="text-xs text-gray-500 font-sans mt-1">Calibrating robot sensors</p>
+    </div>
+  )
+}
+
+function LevelNotFound({ message }) {
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-6 text-center select-none">
+      <div className="p-8 bg-white border-3 border-black rounded-xl shadow-[6px_6px_0px_#000] max-w-md">
+        <span className="text-4xl">⚠️</span>
+        <h2 className="font-retro text-lg font-bold text-black mt-2 mb-1">
+          LEVEL NOT FOUND
+        </h2>
+        <p className="text-xs text-gray-600 mb-6">{message}</p>
+        <Link
+          to="/levels"
+          className="inline-block py-2.5 px-6 bg-brand-blue hover:bg-brand-blue-hover text-white font-retro text-xs font-bold border-2 border-black rounded-lg shadow-[3px_3px_0px_#000]"
+        >
+          ← BACK TO LEVELS
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 /**
- * GamePage Component
- * Main interactive arena page for solving levels with visual block coding.
+ * GamePage
+ * Loads the level (RTK Query) and shows loading / not-found states.
+ * The interactive arena only mounts once the level exists and is re-created per level (key),
+ * so the workspace never needs "reset when the level changes" effects.
  */
 export default function GamePage() {
   const { id } = useParams()
+  const { isAuthenticated, initialized } = useAuth()
+
+  // Wait for the silent session restore so a signed-in user gets their saved code
+  const { currentData: level, isError, error } = useGetLevelQuery(id, { skip: !initialized })
+
+  if (isError) return <LevelNotFound message={error?.message} />
+  if (!level) return <LoadingScreen id={id} />
+
+  return <GameArena key={level.id} level={level} isAuthenticated={isAuthenticated} />
+}
+
+/**
+ * GameArena
+ * Main interactive arena for solving a level with visual block coding.
+ */
+function GameArena({ level, isAuthenticated }) {
   const navigate = useNavigate()
-  const { fetchWithAuth, isAuthenticated } = useAuth()
+  const dispatch = useDispatch()
+  const store = useStore()
 
-  const [level, setLevel] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState(null)
-  const [workspaceBlocks, setWorkspaceBlocks] = useState([])
-
-  // Fetch Level Data on mount or when id changes
-  useEffect(() => {
-    let isMounted = true
-
-    async function loadLevelData() {
-      try {
-        const url = `${API_BASE_URL}/levels/${id}`
-        const res = isAuthenticated
-          ? await fetchWithAuth(url)
-          : await fetch(url)
-
-        if (!res.ok) {
-          throw new Error(`Level #${id} not found`)
-        }
-
-        const data = await res.json()
-        if (isMounted) {
-          setLevel(data)
-          if (data.userProgress?.savedCode && Array.isArray(data.userProgress.savedCode)) {
-            setWorkspaceBlocks(ensureBlockIds(data.userProgress.savedCode))
-          } else if (!isAuthenticated) {
-            const guestProg = getGuestProgress(id)
-            if (guestProg?.savedCode && Array.isArray(guestProg.savedCode)) {
-              setWorkspaceBlocks(ensureBlockIds(guestProg.savedCode))
-            } else {
-              setWorkspaceBlocks([])
-            }
-          } else {
-            setWorkspaceBlocks([])
-          }
-          setLoading(false)
-        }
-      } catch (err) {
-        if (isMounted) {
-          setFetchError(err.message || 'Failed to load level')
-          setLoading(false)
-        }
-      }
+  // Initial workspace: server-saved code, else (guests) code saved in this browser, else empty
+  const [workspaceBlocks, setWorkspaceBlocks] = useState(() => {
+    const serverSavedCode = level.progress?.savedCode || level.userProgress?.savedCode
+    if (Array.isArray(serverSavedCode)) {
+      return ensureBlockIds(serverSavedCode)
     }
-
-    if (id) {
-      loadLevelData()
+    if (!isAuthenticated) {
+      const guestProg = selectGuestProgress(store.getState(), level.id)
+      if (Array.isArray(guestProg?.savedCode)) return ensureBlockIds(guestProg.savedCode)
     }
-
-    return () => {
-      isMounted = false
-    }
-  }, [id, isAuthenticated, fetchWithAuth])
+    return []
+  })
 
   // Simulation Hook
   const {
@@ -119,7 +125,6 @@ export default function GamePage() {
   } = useGameSimulation({
     level,
     blocks: workspaceBlocks,
-    fetchWithAuth,
     isAuthenticated,
   })
 
@@ -146,55 +151,26 @@ export default function GamePage() {
     setWorkspaceBlocks((prev) => [...prev, newBlock])
   }
 
-  // Auto-save guest code to localStorage when workspace blocks change
+  // Guests: auto-save code to the guest progress slice (persisted to localStorage)
   useEffect(() => {
-    if (!loading && !isAuthenticated && level?.id) {
-      saveGuestCode(level.id, workspaceBlocks)
+    if (!isAuthenticated) {
+      dispatch(guestCodeSaved({ levelId: level.id, savedCode: workspaceBlocks }))
     }
-  }, [loading, isAuthenticated, level?.id, workspaceBlocks])
+  }, [dispatch, isAuthenticated, level.id, workspaceBlocks])
 
-  // Persist guest progress to localStorage when completing level
+  // Guests: record completion when the success modal opens
   useEffect(() => {
-    if (isSuccessModalOpen && !isAuthenticated && level?.id) {
-      saveGuestLevelSuccess(level.id, {
-        stars: successData?.stars || 3,
-        blockCount: successData?.blocksUsed || workspaceBlocks.length,
-        savedCode: workspaceBlocks,
-      })
+    if (isSuccessModalOpen && !isAuthenticated) {
+      dispatch(
+        guestLevelCompleted({
+          levelId: level.id,
+          stars: successData?.stars || 3,
+          blockCount: successData?.blocksUsed || workspaceBlocks.length,
+          savedCode: workspaceBlocks,
+        }),
+      )
     }
-  }, [isSuccessModalOpen, isAuthenticated, level?.id, successData, workspaceBlocks])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
-        <h2 className="font-retro text-base font-bold text-black">
-          LOADING LEVEL #{id}...
-        </h2>
-        <p className="text-xs text-gray-500 font-sans mt-1">Calibrating robot sensors</p>
-      </div>
-    )
-  }
-
-  if (fetchError || !level) {
-    return (
-      <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="p-8 bg-white border-3 border-black rounded-xl shadow-[6px_6px_0px_#000] max-w-md">
-          <span className="text-4xl">⚠️</span>
-          <h2 className="font-retro text-lg font-bold text-black mt-2 mb-1">
-            LEVEL NOT FOUND
-          </h2>
-          <p className="text-xs text-gray-600 mb-6">{fetchError}</p>
-          <Link
-            to="/levels"
-            className="inline-block py-2.5 px-6 bg-brand-blue hover:bg-brand-blue-hover text-white font-retro text-xs font-bold border-2 border-black rounded-lg shadow-[3px_3px_0px_#000]"
-          >
-            ← BACK TO LEVELS
-          </Link>
-        </div>
-      </div>
-    )
-  }
+  }, [dispatch, isSuccessModalOpen, isAuthenticated, level.id, successData, workspaceBlocks])
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-black text-black dark:text-white p-3 md:p-6 flex flex-col gap-4">
@@ -323,7 +299,7 @@ export default function GamePage() {
         targetBlocks={level.targetBlocks || 5}
         nextLevelId={successData?.nextLevelId}
         isGuest={!isAuthenticated}
-        dashboardLabel={isAuthenticated ? 'DASHBOARD' : 'LEVEL SELECT'}
+        dashboardLabel={'LEVEL SELECT'}
         onReplay={() => {
           setIsSuccessModalOpen(false)
           resetToStart()
@@ -334,7 +310,7 @@ export default function GamePage() {
         }}
         onDashboard={() => {
           setIsSuccessModalOpen(false)
-          navigate(isAuthenticated ? '/dashboard' : '/levels')
+          navigate('/levels')
         }}
       />
     </div>

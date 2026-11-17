@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { serializeAst, countTotalBlocks } from '../components/game/astUtils'
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+import { useSubmitLevelMutation } from '../api'
 
 /**
  * useGameSimulation Hook
@@ -10,9 +9,9 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 export function useGameSimulation({
   level,
   blocks = [],
-  fetchWithAuth,
   isAuthenticated = false,
 }) {
+  const [submitLevel] = useSubmitLevelMutation()
   const [simulationState, setSimulationState] = useState('IDLE') // 'IDLE' | 'RUNNING' | 'PAUSED' | 'FINISHED' | 'FAILED'
   const [traces, setTraces] = useState([])
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
@@ -162,20 +161,13 @@ export function useGameSimulation({
     try {
       let simResult = null
 
-      if (isAuthenticated && fetchWithAuth) {
-        // Submit to backend
-        const response = await fetchWithAuth(`${API_BASE_URL}/levels/${level.id}/submit`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: serializedCode, blockCount }),
-        })
-
-        if (!response.ok) {
-          const errData = await response.json().catch(() => ({}))
-          throw new Error(errData.message || 'Failed to submit simulation')
-        }
-
-        simResult = await response.json()
+      if (isAuthenticated) {
+        // Submit to backend (token + 401 refresh handled by the RTK Query base query)
+        simResult = await submitLevel({
+          levelId: level.id,
+          code: serializedCode,
+          blockCount,
+        }).unwrap()
       } else {
         // Client-side fallback preview if not authenticated
         simResult = simulateLocally(level, serializedCode)
@@ -190,7 +182,7 @@ export function useGameSimulation({
         stepsTaken: simResult.stepsTaken ?? (simResult.traces ? simResult.traces.length - 1 : 0),
         blocksUsed: blockCount,
         targetBlocks: level.targetBlocks || 5,
-        nextLevelId: simResult.nextLevelId || (level.order ? level.id + 1 : null),
+        nextLevelId: simResult.nextLevelId ?? level.nextLevelId ?? null,
       })
 
       // Start from trace 0
@@ -203,7 +195,7 @@ export function useGameSimulation({
       setErrorMessage(err.message || 'Error executing simulation')
       setSimulationState('FAILED')
     }
-  }, [level, blocks, isAuthenticated, fetchWithAuth, applyTrace])
+  }, [level, blocks, isAuthenticated, submitLevel, applyTrace])
 
   // Controls
   const pause = useCallback(() => {

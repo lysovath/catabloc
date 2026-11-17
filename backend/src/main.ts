@@ -2,8 +2,17 @@ import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import type { Request, Response } from 'express';
+import { Role } from '@prisma/client';
 import { AppModule } from './app.module.js';
 import { ObserveInstrument } from './observe.js';
+import {
+  createGoogleOAuthRouter,
+  GoogleOAuthCallbackResult,
+  REFRESH_COOKIE_NAME,
+  getRefreshCookieOptions,
+  AuthService,
+} from './auth/index.js';
 
 try {
   process.loadEnvFile?.();
@@ -17,11 +26,61 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
+  const authService = app.get(AuthService);
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.set('trust proxy', 1);
+
   app.use(cookieParser());
+  const corsOriginsRaw = process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || '';
+  const corsOrigins = corsOriginsRaw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: corsOrigins.length > 0 ? corsOrigins : [],
     credentials: true,
   });
+
+  // Mount Google OAuth router with full NestJS user persistence & role integration
+  const googleRouter = createGoogleOAuthRouter({
+    onSuccess: async (
+      req: Request,
+      res: Response,
+      result: GoogleOAuthCallbackResult,
+    ) => {
+      const mappedRole =
+        result.requestedRole === 'TEACHER' ? Role.TEACHER : Role.STUDENT;
+
+      const authData = await authService.handleGoogleUser({
+        googleProfile: result.profile,
+        requestedRole: mappedRole,
+      });
+
+      // Attach secure httpOnly refresh cookie
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        authData.refreshToken,
+        getRefreshCookieOptions(),
+      );
+      const frontendBaseUrl  = corsOrigins[0]?.replace(/\/$/, '') || 'http://localhost:5173';
+      const targetPath =
+      authData.user.role === Role.TEACHER
+        ? '/teacher/games'
+        : '/dashboard';
+    const redirectUrl = new URL(
+      result.returnTo || targetPath,
+      frontendBaseUrl,
+    ).toString();
+    // Redirect user browser back to frontend
+    res.redirect(302, redirectUrl);
+  },
+
+  });
+
+  app.use('/auth/google', googleRouter);
+
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -34,7 +93,7 @@ async function bootstrap() {
     .setTitle('Catabloc API')
     .setDescription(
       'Interactive OpenAPI documentation for the Catabloc gamified educational platform.\n\n' +
-        'Features authentication (JWT Bearer), email verification via 6-digit numeric OTPs (Resend), user profiles, and game progress tracking.',
+        'Features role-based authentication (STUDENT, TEACHER), JWT Bearer access tokens, email OTP verification, and Google OAuth 2.0 PKCE.',
     )
     .setVersion('1.0')
     .addBearerAuth(
@@ -50,7 +109,7 @@ async function bootstrap() {
     )
     .addTag(
       'Authentication',
-      'User sign-up, email verification, resend OTP, sign-in, and /me profile endpoints',
+      'User sign-up (Student/Teacher), email verification, resend OTP, sign-in, and /me profile endpoints',
     )
     .addTag('System', 'Service health check and status')
     .build();

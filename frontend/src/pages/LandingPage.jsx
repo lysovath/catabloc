@@ -1,40 +1,29 @@
-import { useNavigate } from 'react-router-dom'
-import { Navbar, Footer } from '../components/layout'
-import { HeroSection } from '../components/sections'
+import { HomeNavbar, HomeFooter } from '../components/home'
+import {
+  HeroSection,
+  HowItWorksSection,
+  TeachersSection,
+  GamesSection,
+} from '../components/sections'
 
 /**
- * Catabloc Landing Page component
+ * Catabloc landing page.
  *
- * Provides a minimal, focused single-screen hero experience
- * linking to the dedicated Sign Up and Sign In pages.
+ * Section order follows the design: hero (with the animated game preview),
+ * how a level works, teachers, games, footer. Navigation anchors scroll to
+ * the section ids; Sign In / Get Started / Play use the existing routes.
  */
 export default function LandingPage() {
-  const navigate = useNavigate()
-
-  const handleStartNow = () => {
-    navigate('/signup')
-  }
-
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-white text-gray-900 font-sans selection:bg-brand-blue selection:text-white">
-      {/* Top Navbar */}
-      <Navbar
-        links={[
-          { label: 'Learn', href: '#learn' },
-          { label: 'Classes', href: '#classes' },
-          { label: 'About', href: '#about' },
-        ]}
-        signUpText="SIGN UP"
-        signUpHref="/signup"
-      />
-
-      {/* Centered Hero Section */}
-      <main className="flex-1 flex flex-col items-center justify-center py-8">
-        <HeroSection onStartNow={handleStartNow} />
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-white font-sans text-gray-900">
+      <HomeNavbar />
+      <main className="flex-1">
+        <HeroSection />
+        <HowItWorksSection />
+        <TeachersSection />
+        <GamesSection />
       </main>
-
-      {/* Footer */}
-      <Footer />
+      <HomeFooter />
     </div>
   )
 }

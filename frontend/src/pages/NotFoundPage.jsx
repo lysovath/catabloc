@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
-import { useAuth } from '../context'
+import { useAuth } from '../features/auth'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**
@@ -73,10 +73,10 @@ export default function NotFoundPage() {
           <Button
             variant="retro-3d"
             size="md"
-            onClick={() => navigate(isAuthenticated ? '/dashboard' : '/')}
+            onClick={() => navigate(isAuthenticated ? '/levels' : '/')}
             className="w-full sm:w-auto uppercase text-xs sm:text-sm px-7 py-3"
           >
-            {isAuthenticated ? 'WARP TO DASHBOARD' : 'WARP BACK HOME'}
+            {isAuthenticated ? 'WARP TO LEVELS' : 'WARP BACK HOME'}
           </Button>
 
           <Button
