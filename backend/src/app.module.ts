@@ -10,6 +10,9 @@ import { UsersModule } from './users/index.js';
 import { MailModule } from './mail/index.js';
 import { AuthModule } from './auth/index.js';
 import { LevelsModule } from './levels/index.js';
+import { TasksModule } from './tasks/index.js';
+import { ClassesModule } from './classes/index.js';
+import { StudentDashboardModule } from './student-dashboard/index.js';
 
 @Module({
   imports: [
@@ -36,6 +39,9 @@ import { LevelsModule } from './levels/index.js';
     MailModule,
     AuthModule,
     LevelsModule,
+    TasksModule,
+    ClassesModule,
+    StudentDashboardModule,
   ],
   controllers: [AppController],
   providers: [
