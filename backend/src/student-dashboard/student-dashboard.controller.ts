@@ -1,10 +1,8 @@
 import {
   Controller,
   Get,
-  Param,
-  Query,
   UseGuards,
-  ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -22,13 +20,9 @@ import {
 import type { SanitizedUser } from '../users/index.js';
 import { StudentDashboardService } from './student-dashboard.service.js';
 import {
-  GetClassTasksQueryDto,
   StudentDashboardResponseDto,
-  ClassDetailResponseDto,
-  TaskSummaryItemDto,
-  TaskDetailResponseDto,
+  UpcomingTaskDto,
 } from './dto/index.js';
-import { ErrorResponseDto } from '../levels/dto/index.js';
 
 @ApiTags('Student Dashboard')
 @Controller('student-dashboard')
@@ -55,88 +49,18 @@ export class StudentDashboardController {
     return this.studentDashboardService.getDashboard(user.id);
   }
 
-  @Get('classes/:id')
+  @Get('upcoming-tasks')
   @ApiOperation({
-    summary: 'Get class details and student completion stats',
+    summary: 'Get upcoming deadline-driven tasks',
     description:
-      'Fetches details of a specific class including total assigned tasks, completed tasks, and student percentage.',
+      'Fetches upcoming incomplete tasks with future deadlines across all enrolled classes, sorted ascending by nearest deadline.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Class details and student progress.',
-    type: ClassDetailResponseDto,
+    description: 'List of upcoming tasks.',
+    type: [UpcomingTaskDto],
   })
-  @ApiResponse({
-    status: 403,
-    description: 'Forbidden if the student is not enrolled in the class.',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Not found if the class does not exist.',
-    type: ErrorResponseDto,
-  })
-  async getClassDetails(
-    @CurrentUser() user: SanitizedUser,
-    @Param('id', ParseIntPipe) classId: number,
-  ) {
-    return this.studentDashboardService.getClassDetails(user.id, classId);
-  }
-
-  @Get('classes/:id/tasks')
-  @ApiOperation({
-    summary: 'Get assigned tasks for a class',
-    description:
-      'Fetches all tasks assigned to a class with progress and optional status filter (ALL, COMPLETED, IN_PROGRESS, NOT_STARTED, OVERDUE).',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'List of assigned tasks with student completion metrics.',
-    type: [TaskSummaryItemDto],
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Forbidden if student is not enrolled in the class.',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Not found if class does not exist.',
-    type: ErrorResponseDto,
-  })
-  async getClassTasks(
-    @CurrentUser() user: SanitizedUser,
-    @Param('id', ParseIntPipe) classId: number,
-    @Query() query: GetClassTasksQueryDto,
-  ) {
-    return this.studentDashboardService.getClassTasks(user.id, classId, query);
-  }
-
-  @Get('tasks/:id')
-  @ApiOperation({
-    summary: 'Get task details and levels breakdown',
-    description:
-      'Fetches task information, the list of grouped levels, and the student level progress for each game.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Task details with level breakdown and student game progress.',
-    type: TaskDetailResponseDto,
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Forbidden if student is not enrolled in the class for this task.',
-    type: ErrorResponseDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Not found if task does not exist or is not assigned.',
-    type: ErrorResponseDto,
-  })
-  async getTaskDetails(
-    @CurrentUser() user: SanitizedUser,
-    @Param('id', ParseIntPipe) taskId: number,
-  ) {
-    return this.studentDashboardService.getTaskDetails(user.id, taskId);
+  async getUpcomingTasks(@CurrentUser() user: SanitizedUser) {
+    return this.studentDashboardService.getUpcomingTasks(user.id);
   }
 }

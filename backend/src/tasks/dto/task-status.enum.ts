@@ -1,0 +1,14 @@
+export enum TaskStatusFilter {
+  ALL = 'ALL',
+  COMPLETED = 'COMPLETED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  NOT_STARTED = 'NOT_STARTED',
+  OVERDUE = 'OVERDUE',
+}
+
+export enum TaskStatus {
+  COMPLETED = 'COMPLETED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  NOT_STARTED = 'NOT_STARTED',
+  OVERDUE = 'OVERDUE',
+}
