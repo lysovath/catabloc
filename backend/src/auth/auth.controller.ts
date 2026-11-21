@@ -27,6 +27,7 @@ import {
   SignInResponseDto,
   MessageResponseDto,
   UserProfileDto,
+  SetPasswordDto,
 } from './dto/index.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -259,5 +260,30 @@ export class AuthController {
   })
   getMe(@CurrentUser() user: SanitizedUser): SanitizedUser {
     return user;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('set-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Set or update local password for authenticated account',
+    description:
+      'Allows users (including those registered via Google) to establish or change a password to enable both Google and password logins for the exact same account.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password set successfully.',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized.',
+  })
+  async setPassword(
+    @CurrentUser() user: SanitizedUser,
+    @Body() setPasswordDto: SetPasswordDto,
+  ): Promise<MessageResponseDto> {
+    return this.authService.setPassword(user.id, setPasswordDto.password);
   }
 }
