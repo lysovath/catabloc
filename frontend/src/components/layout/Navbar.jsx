@@ -10,7 +10,7 @@ import catLogo from '../../assets/catabloc-logo.svg'
  */
 export default function Navbar({
   links = [
-    { label: 'Levels', href: '/levels' },
+    { label: 'Games', href: '/levels' },
     { label: 'Learn', href: '#learn' },
     { label: 'Classes', href: '#classes' },
     { label: 'About', href: '#about' },
