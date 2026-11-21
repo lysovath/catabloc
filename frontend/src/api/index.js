@@ -19,3 +19,12 @@ export {
   useDeleteLevelMutation,
   useSubmitLevelMutation,
 } from './levelsApi'
+export {
+  dashboardApi,
+  useGetStudentDashboardQuery,
+} from './dashboardApi'
+export {
+  classesApi,
+  useGetClassDetailsQuery,
+  useGetClassTasksQuery,
+} from './classesApi'

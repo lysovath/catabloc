@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { selectAllGuestProgress } from '../features/guest'
 import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../api'
+import { Navbar, Footer } from '../components/layout'
 
 /**
  * LevelsPage Component
@@ -35,18 +36,49 @@ export default function LevelsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#0D0D0D] flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
-        <h2 className="font-retro text-base font-bold text-black dark:text-white">
-          LOADING ARENAS & LEVELS...
-        </h2>
+      <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#0D0D0D] flex flex-col select-none">
+        <Navbar
+          showLinks
+          showSignUp={!isAuthenticated}
+          links={[
+            ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
+            ...(user?.role === 'STUDENT'
+              ? [{ label: 'My Classes', href: '/my-classes' }]
+              : []),
+            { label: 'Games', href: '/levels' },
+            ...(isTeacherOrAdmin
+              ? [{ label: 'Studio', href: '/create-game' }]
+              : []),
+          ]}
+        />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
+          <h2 className="font-retro text-base font-bold text-black dark:text-white">
+            LOADING ARENAS & LEVELS...
+          </h2>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-black text-black dark:text-white p-4 md:p-8 select-none">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-black text-black dark:text-white flex flex-col select-none">
+      <Navbar
+        showLinks
+        showSignUp={!isAuthenticated}
+        links={[
+          ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
+          ...(user?.role === 'STUDENT'
+            ? [{ label: 'My Classes', href: '/my-classes' }]
+            : []),
+          { label: 'Games', href: '/levels' },
+          ...(isTeacherOrAdmin
+            ? [{ label: 'Studio', href: '/create-game' }]
+            : []),
+        ]}
+      />
+      <div className="flex-1 p-4 md:p-8">
+        <div className="max-w-6xl mx-auto space-y-8">
         {/* Header Bar */}
         <div className="flex items-center justify-between flex-wrap gap-4 border-b-3 border-black pb-4">
           <div>
@@ -394,5 +426,7 @@ export default function LevelsPage() {
         </div>
       </div>
     </div>
+    <Footer />
+  </div>
   )
 }

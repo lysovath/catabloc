@@ -405,7 +405,7 @@ export default function TeacherGamesPage() {
         showSignUp={false}
         links={[
           { label: 'Studio', href: '/create-game' },
-          { label: 'Levels', href: '/levels' },
+          { label: 'Games', href: '/levels' },
           { label: 'Dashboard', href: '/dashboard' },
         ]}
       />
