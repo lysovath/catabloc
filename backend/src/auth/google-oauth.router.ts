@@ -11,12 +11,44 @@ import type {
 
 export const OAUTH_COOKIE_NAME = 'oauth_state';
 
+export function getOAuthCookieOptions(): CookieOptions {
+  const isProduction = process.env.NODE_ENV === 'production';
+  const isSecure = isProduction || process.env.COOKIE_SECURE === 'true';
+  const sameSiteEnv = process.env.COOKIE_SAME_SITE as CookieOptions['sameSite'];
+
+  return {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: sameSiteEnv ?? (isSecure ? 'none' : 'lax'),
+    maxAge: 10 * 60 * 1000,
+    path: '/',
+    ...(isSecure && isProduction ? { partitioned: true } : {}),
+    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+  };
+}
+
 export const OAUTH_COOKIE_OPTIONS: CookieOptions = {
-  httpOnly: true, // Prevents client-side scripts from reading the token (mitigates XSS)
-  secure: process.env.NODE_ENV === 'production', // Transmitted only over HTTPS in production
-  sameSite: 'none', // Required for cookie transmission on top-level cross-site redirect from Google
-  maxAge: 10 * 60 * 1000, // 10 minutes lifespan (prevents lingering stale state)
-  path: '/',
+  get httpOnly() {
+    return getOAuthCookieOptions().httpOnly;
+  },
+  get secure() {
+    return getOAuthCookieOptions().secure;
+  },
+  get sameSite() {
+    return getOAuthCookieOptions().sameSite;
+  },
+  get maxAge() {
+    return getOAuthCookieOptions().maxAge;
+  },
+  get path() {
+    return getOAuthCookieOptions().path;
+  },
+  get domain() {
+    return getOAuthCookieOptions().domain;
+  },
+  get partitioned() {
+    return getOAuthCookieOptions().partitioned;
+  },
 };
 
 export interface GoogleOAuthRouterOptions {
@@ -81,7 +113,7 @@ export function createGoogleOAuthRouter(
       res.cookie(
         OAUTH_COOKIE_NAME,
         JSON.stringify(payload),
-        OAUTH_COOKIE_OPTIONS,
+        getOAuthCookieOptions(),
       );
 
       // Construct Google authorization URL and redirect user
@@ -107,7 +139,7 @@ export function createGoogleOAuthRouter(
     // Helper to safely clear the one-time state cookie
     const clearStateCookie = () => {
       res.clearCookie(OAUTH_COOKIE_NAME, {
-        ...OAUTH_COOKIE_OPTIONS,
+        ...getOAuthCookieOptions(),
         maxAge: 0,
       });
     };

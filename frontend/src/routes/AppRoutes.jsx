@@ -6,6 +6,8 @@ import {
   SignInPage,
   GoogleOAuthCallbackPage,
   DashboardPage,
+  MyClassesPage,
+  ClassDetailPage,
   LevelsPage,
   GamePage,
   TeacherGamesPage,
@@ -46,6 +48,22 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/my-classes"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'ADMIN']}>
+            <MyClassesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/my-classes/:id"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'ADMIN']}>
+            <ClassDetailPage />
           </ProtectedRoute>
         }
       />

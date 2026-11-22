@@ -37,8 +37,14 @@ async function bootstrap() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const defaultDevOrigins = [
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5173',
+  ];
+
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : [],
+    origin: corsOrigins.length > 0 ? corsOrigins : defaultDevOrigins,
     credentials: true,
   });
 
