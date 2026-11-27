@@ -16,6 +16,7 @@ export function useGameSimulation({
   const [traces, setTraces] = useState([])
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [speed, setSpeed] = useState(1)
+  const [isExecuting, setIsExecuting] = useState(false)
 
   // Mascot & Board Playback States
   const [catPosition, setCatPosition] = useState({
@@ -78,6 +79,9 @@ export function useGameSimulation({
       y: trace.y,
       direction: trace.direction,
     })
+    const goalX = level?.goalConfig?.x ?? (level?.gridWidth ?? 5) - 1
+    const goalY = level?.goalConfig?.y ?? (level?.gridHeight ?? 5) - 1
+    setIsCheering(trace.x === goalX && trace.y === goalY)
 
     if (trace.inventory) {
       setInventory(trace.inventory)
@@ -95,10 +99,8 @@ export function useGameSimulation({
       setIsDizzy(true)
       setErrorMessage(trace.message || 'Simulation failed!')
       setSimulationState('FAILED')
-    } else if (trace.event === 'GOAL_REACHED') {
-      setIsCheering(true)
     }
-  }, [])
+  }, [level])
 
   // Step-by-step trace playback interval
   useEffect(() => {
@@ -128,7 +130,6 @@ export function useGameSimulation({
       } else {
         // Reached end of traces
         if (successData?.isSuccess) {
-          setIsCheering(true)
           setSimulationState('FINISHED')
           setIsSuccessModalOpen(true)
         } else {
@@ -143,7 +144,7 @@ export function useGameSimulation({
   }, [simulationState, currentStepIndex, traces, speed, applyTrace, successData])
 
   // Execute or submit code
-  const runSimulation = useCallback(async () => {
+  const runSimulation = useCallback(async ({ stepOnce = false } = {}) => {
     if (!level) return
     const serializedCode = serializeAst(blocks)
     const blockCount = countTotalBlocks(blocks)
@@ -157,6 +158,7 @@ export function useGameSimulation({
     setErrorMessage(null)
     setIsDizzy(false)
     setIsCheering(false)
+    setIsExecuting(true)
 
     try {
       let simResult = null
@@ -173,9 +175,10 @@ export function useGameSimulation({
         simResult = simulateLocally(level, serializedCode)
       }
 
-      setTraces(simResult.traces || [])
+      const simulationTraces = simResult.traces || []
+      setTraces(simulationTraces)
       setCurrentStepIndex(0)
-      setSuccessData({
+      const resultData = {
         isSuccess: simResult.isSuccess,
         stars: simResult.stars ?? (simResult.isSuccess ? (blockCount <= (level.targetBlocks || 5) ? 3 : 2) : 0),
         xpAwarded: simResult.xpAwarded ?? (simResult.isSuccess ? (level.rewardXp || 100) : 0),
@@ -183,17 +186,37 @@ export function useGameSimulation({
         blocksUsed: blockCount,
         targetBlocks: level.targetBlocks || 5,
         nextLevelId: simResult.nextLevelId ?? level.nextLevelId ?? null,
-      })
+      }
+      setSuccessData(resultData)
 
       // Start from trace 0
-      if (simResult.traces && simResult.traces.length > 0) {
-        applyTrace(simResult.traces[0])
+      if (simulationTraces.length > 0) {
+        applyTrace(simulationTraces[0])
       }
 
-      setSimulationState('RUNNING')
+      if (stepOnce) {
+        const nextTrace = simulationTraces[1]
+        if (nextTrace) {
+          setCurrentStepIndex(1)
+          applyTrace(nextTrace)
+        }
+
+        if (nextTrace?.event === 'FAILED') {
+          setSimulationState('FAILED')
+        } else if (simulationTraces.length <= 2) {
+          setSimulationState('FINISHED')
+          if (resultData.isSuccess) setIsSuccessModalOpen(true)
+        } else {
+          setSimulationState('PAUSED')
+        }
+      } else {
+        setSimulationState('RUNNING')
+      }
     } catch (err) {
       setErrorMessage(err.message || 'Error executing simulation')
       setSimulationState('FAILED')
+    } finally {
+      setIsExecuting(false)
     }
   }, [level, blocks, isAuthenticated, submitLevel, applyTrace])
 
@@ -210,13 +233,25 @@ export function useGameSimulation({
     }
   }, [simulationState])
 
-  const stepForward = useCallback(() => {
-    if (currentStepIndex + 1 < traces.length) {
-      const nextIdx = currentStepIndex + 1
-      setCurrentStepIndex(nextIdx)
-      applyTrace(traces[nextIdx])
+  const stepForward = useCallback(async () => {
+    if (simulationState === 'IDLE') {
+      await runSimulation({ stepOnce: true })
+      return
     }
-  }, [currentStepIndex, traces, applyTrace])
+
+    if (simulationState !== 'PAUSED' || currentStepIndex + 1 >= traces.length) return
+
+    const nextIdx = currentStepIndex + 1
+    const nextTrace = traces[nextIdx]
+    setCurrentStepIndex(nextIdx)
+    applyTrace(nextTrace)
+
+    if (nextTrace?.event === 'FAILED') return
+    if (nextIdx === traces.length - 1) {
+      setSimulationState('FINISHED')
+      if (successData?.isSuccess) setIsSuccessModalOpen(true)
+    }
+  }, [simulationState, currentStepIndex, traces, applyTrace, runSimulation, successData])
 
   return {
     simulationState,
@@ -233,6 +268,7 @@ export function useGameSimulation({
     errorMessage,
     successData,
     isSuccessModalOpen,
+    isExecuting,
     activeStepAction,
     setIsSuccessModalOpen,
     runSimulation,

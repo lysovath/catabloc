@@ -115,6 +115,7 @@ function GameArena({ level, isAuthenticated }) {
     errorMessage,
     successData,
     isSuccessModalOpen,
+    isExecuting,
     setIsSuccessModalOpen,
     runSimulation,
     pause,
@@ -188,6 +189,7 @@ function GameArena({ level, isAuthenticated }) {
         onStep={stepForward}
         onReset={resetToStart}
         onChangeSpeed={setSpeed}
+        disabled={isExecuting}
       />
 
       {/* Failure Notification Toast */}

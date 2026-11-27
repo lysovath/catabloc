@@ -97,7 +97,7 @@ export default function GameHUD({
         {/* Step Button */}
         <button
           type="button"
-          disabled={isRunning || disabled}
+          disabled={isRunning || isOver || disabled}
           onClick={onStep}
           title="Step forward one trace"
           className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-black border-2 border-black rounded-md font-retro text-xs font-bold shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
