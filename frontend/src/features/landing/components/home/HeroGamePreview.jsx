@@ -1,7 +1,7 @@
 import { PREVIEW_LEVEL, PREVIEW_ROUTE } from './previewLevel'
 import { PixelCat, PixelMouse } from './PixelSprite'
-import { useCatRoute } from '../../hooks/useCatRoute'
-import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+import { useCatRoute } from '../../../../hooks/useCatRoute'
+import { usePrefersReducedMotion } from '../../../../hooks/usePrefersReducedMotion'
 import { keyboardFocus } from './buttonStyles'
 
 const MOVE_MS = 450

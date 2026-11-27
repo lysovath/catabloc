@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useDispatch, useStore } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { guestCodeSaved, guestLevelCompleted, selectGuestProgress } from '../features/guest'
-import { useGetLevelQuery } from '../api'
+import { useGetLevelQuery } from '../services/api'
 import {
   GameHUD,
   GameGrid,
@@ -12,8 +12,8 @@ import {
   LevelSuccessModal,
   HintButton,
   createBlockId,
-} from '../components/game'
-import { useGameSimulation } from '../hooks/useGameSimulation'
+} from '../features/game/components'
+import { useGameSimulation } from '../features/game/useGameSimulation'
 
 function ensureBlockIds(blocks) {
   if (!Array.isArray(blocks)) return []
@@ -255,6 +255,7 @@ function GameArena({ level, isAuthenticated }) {
             {/* AI Socratic Hint Button with 10s cooldown */}
             <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
               <HintButton
+                key={level.id}
                 level={level}
                 workspaceBlocks={workspaceBlocks}
                 lastError={errorMessage}

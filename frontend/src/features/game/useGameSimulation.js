@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { serializeAst, countTotalBlocks } from '../components/game/astUtils'
-import { useSubmitLevelMutation } from '../api'
+import { serializeAst, countTotalBlocks } from './components/astUtils'
+import { useSubmitLevelMutation } from '../../services/api'
 
 /**
  * useGameSimulation Hook

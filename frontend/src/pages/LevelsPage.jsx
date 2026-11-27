@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { selectAllGuestProgress } from '../features/guest'
-import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../api'
+import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../services/api'
 import { Navbar, Footer } from '../components/layout'
 
 /**

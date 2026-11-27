@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
-import { useGetClassDetailsQuery, useGetClassTasksQuery } from '../api'
+import { useGetClassDetailsQuery, useGetClassTasksQuery } from '../services/api'
 import { useState } from 'react'
 
 function formatDueDate(value) {

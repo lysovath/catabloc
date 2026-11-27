@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
-import { useGetStudentDashboardQuery } from '../api'
+import { useGetStudentDashboardQuery } from '../services/api'
 
 export default function MyClassesPage() {
   const navigate = useNavigate()

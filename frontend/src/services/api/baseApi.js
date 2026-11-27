@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import { selectAccessToken } from '../features/auth/authSelectors'
-import { tokenRefreshed, sessionExpired } from '../features/auth/authActions'
+import { selectAccessToken } from '../../features/auth/authSelectors'
+import { tokenRefreshed, sessionExpired } from '../../features/auth/authActions'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000' // from .env
 

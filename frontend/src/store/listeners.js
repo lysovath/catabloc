@@ -1,6 +1,6 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
-import { authApi } from '../api/authApi'
-import { baseApi } from '../api/baseApi'
+import { authApi } from '../services/api/authApi'
+import { baseApi } from '../services/api/baseApi'
 import { sessionExpired } from '../features/auth/authActions'
 import {
   guestCodeSaved,

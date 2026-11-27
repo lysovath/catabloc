@@ -30,13 +30,6 @@ export default function HintButton({
 
   const isExhausted = hintsUsed >= MAX_HINTS_PER_LEVEL
 
-  // Reset hint usage when switching to a different level
-  useEffect(() => {
-    setHintsUsed(0)
-    setHint(null)
-    setErrorMsg(null)
-  }, [level?.id])
-
   // Reset hints when simulation resets (replay / reset button)
   // Triggers when state transitions FROM a non-IDLE state BACK to IDLE
   useEffect(() => {

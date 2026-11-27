@@ -1,4 +1,4 @@
-import catLogo from '../../assets/catabloc-logo.svg'
+import catLogo from '../../../../assets/catabloc-logo.svg'
 
 /**
  * Tiny pixel-art renderer for the mouse: each string is a row, each character a

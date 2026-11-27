@@ -1,5 +1,5 @@
-import starActive from '../../assets/star/activate.png'
-import starDeactive from '../../assets/star/deactivate.png'
+import starActive from '../../../assets/star/activate.png'
+import starDeactive from '../../../assets/star/deactivate.png'
 
 /**
  * LevelSuccessModal Component

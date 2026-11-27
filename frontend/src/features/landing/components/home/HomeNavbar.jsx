@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../../features/auth'
+import { useAuth } from '../../../../features/auth'
 import { PixelCat } from './PixelSprite'
 import { keyboardFocus, primaryButton } from './buttonStyles'
 

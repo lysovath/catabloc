@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import catablocLogo from '../../assets/catabloc-logo.svg'
+import { useState } from 'react'
+import catablocLogo from '../../../assets/catabloc-logo.svg'
 
 /**
  * Direction rotation mapping in degrees (assuming default sprite faces NORTH)
@@ -22,17 +22,18 @@ export default function CatSprite({
   isDizzy = false,
   className = '',
 }) {
-  const currentAngleRef = useRef(DIRECTION_DEGREES[direction] ?? 0)
-
   const targetBase = DIRECTION_DEGREES[direction] ?? 0
-  const currentAngle = currentAngleRef.current
+  const [rotation, setRotation] = useState({
+    direction,
+    angle: targetBase,
+  })
 
-  // Compute the shortest modular angular difference in (-180, 180]
-  // This guarantees a 90-degree turn always smoothly rotates by 90 degrees (or -90 degrees)
-  // rather than wrapping all the way around by 270 degrees.
-  const diff = ((targetBase - (currentAngle % 360) + 540) % 360) - 180
-  const continuousAngle = currentAngle + diff
-  currentAngleRef.current = continuousAngle
+  let continuousAngle = rotation.angle
+  if (rotation.direction !== direction) {
+    const diff = ((targetBase - (rotation.angle % 360) + 540) % 360) - 180
+    continuousAngle = rotation.angle + diff
+    setRotation({ direction, angle: continuousAngle })
+  }
 
   return (
     <div

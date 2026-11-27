@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
 import { useAuth } from '../features/auth'
-import { useGetMeQuery, useGetStudentDashboardQuery, useLogoutMutation } from '../api'
+import { useGetMeQuery, useGetStudentDashboardQuery, useLogoutMutation } from '../services/api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 function formatDueDate(value) {
