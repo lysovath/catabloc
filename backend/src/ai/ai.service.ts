@@ -5,6 +5,7 @@ import { GeminiProvider } from './providers/gemini.provider.js';
 import { GroqProvider } from './providers/groq.provider.js';
 import { AiProvider } from './ai-provider.interface.js';
 import { RequestHintDto } from './dto/request-hint.dto.js';
+import { RequestChatDto } from './dto/request-chat.dto.js';
 
 @Injectable()
 export class AiService {
@@ -171,6 +172,82 @@ Give a 1 to 2 sentence precise Socratic hint (under 30 words) strictly obeying T
         hint: this.sanitizeOutput(rawHint),
         provider: `${fallbackProvider.name} (fallback)`,
         tier,
+      };
+    }
+  }
+
+  /**
+   * Conversational Socratic Chatbot (Modality 2)
+   * Handles multi-turn dialogue with students asking questions about concepts,
+   * debugging logic, and puzzle guidance without giving away solution code.
+   */
+  async chat(dto: RequestChatDto): Promise<{ reply: string; provider: string }> {
+    const provider = this.getActiveProvider();
+
+    // Keep the most recent 10 messages (sliding window) to prevent token bloat
+    const recentMessages = (dto.messages || []).slice(-10);
+
+    const gameContext = `
+[Level Context]
+Level: ${dto.levelTitle}
+${dto.goalDescription ? `Goal: ${dto.goalDescription}` : ''}
+${dto.theoryText ? `Lesson Concept: ${dto.theoryText}` : ''}
+${dto.startConfig ? `Start: (${dto.startConfig.x}, ${dto.startConfig.y}), Facing: ${dto.startConfig.direction || 'EAST'}` : ''}
+${dto.goalConfig ? `Target Goal: (${dto.goalConfig.x}, ${dto.goalConfig.y})` : ''}
+${dto.obstacles && dto.obstacles.length > 0 ? `Map Hazards: ${dto.obstacles.map((o) => `${o.type}@(${o.x},${o.y})`).join(', ')}` : ''}
+
+[Student Code State]
+${dto.currentBlocks && dto.currentBlocks.length > 0 ? `Workspace Blocks: ${JSON.stringify(dto.currentBlocks)}` : 'Workspace is currently empty.'}
+${dto.lastError ? `Last Crash: "${dto.lastError}"` : 'Simulation has not crashed.'}
+`.trim();
+
+    const systemInstruction = `
+You are the Catabloc Socratic AI Cat Tutor, a friendly retro-arcade cat companion in an educational programming puzzle game.
+
+PRIMARY ROLE:
+Help students learn computational thinking through dialogue. You answer questions about "why" things happen, explain programming concepts with cat analogies, and help them debug their own code.
+
+CONTEXT:
+${gameContext}
+
+STRICT PEDAGOGICAL & SAFETY RULES:
+1. NEVER output or give away the solution block sequence (e.g., do not say "You should put MOVE_FORWARD then TURN_RIGHT").
+2. Answer the student's question directly with an encouraging cat personality ("Meow! 🐾"), using friendly analogies (e.g. comparing loops to a cat chasing its tail a set number of times).
+3. Always follow your explanation with a reflective, guided question prompting the student to think about their next move.
+4. If the student asks for direct answers or code sequences, playfully decline in persona:
+   "Meow! 🐾 A clever coding cat learns by exploring! Let's check: which way is the cat facing right now?"
+5. If the student asks off-topic questions, gently steer them back to coding:
+   "Meow! While that's fascinating, our cat robot has a fish to catch! What step should we examine next?"
+6. LENGTH LIMIT: 2 to 4 sentences maximum. Keep it concise, friendly, and readable.
+`.trim();
+
+    try {
+      const rawReply = await provider.generateChat(recentMessages, {
+        systemInstruction,
+        temperature: 0.6,
+        maxTokens: 350,
+      });
+
+      return {
+        reply: this.sanitizeOutput(rawReply),
+        provider: provider.name,
+      };
+    } catch (error: any) {
+      this.logger.error(`AI chat failed with provider [${provider.name}]: ${error.message}`);
+
+      // Automatic fallback to alternative provider
+      const fallbackProvider = provider.name === 'gemini' ? this.groqProvider : this.geminiProvider;
+      this.logger.log(`Attempting chat fallback to provider [${fallbackProvider.name}]`);
+
+      const rawReply = await fallbackProvider.generateChat(recentMessages, {
+        systemInstruction,
+        temperature: 0.6,
+        maxTokens: 350,
+      });
+
+      return {
+        reply: this.sanitizeOutput(rawReply),
+        provider: `${fallbackProvider.name} (fallback)`,
       };
     }
   }
