@@ -52,6 +52,7 @@ model User {
   submissions               LevelSubmission[]
   taughtClasses             Class[]              @relation("TeacherClasses")
   enrolledClasses           ClassEnrollment[]    @relation("StudentEnrollments")
+  createdInvitations        ClassInvitation[]    @relation("CreatedClassInvitations")
 
   @@map("users")
 }
@@ -119,10 +120,27 @@ model Class {
   teacher     User              @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
   enrollments ClassEnrollment[]
   tasks       Task[]
+  invitations ClassInvitation[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
   @@map("classes")
+}
+
+model ClassInvitation {
+  id          Int       @id @default(autoincrement())
+  token       String    @unique
+  classId     Int
+  createdById Int
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("CreatedClassInvitations", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([createdById, expiresAt])
+  @@map("class_invitations")
 }
 
 model ClassEnrollment {
