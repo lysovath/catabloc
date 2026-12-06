@@ -1,22 +1,28 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Role } from '@prisma/client';
+import { ROLES_KEY } from '../auth/index.js';
+import { TaskStatus, TaskStatusFilter } from '../tasks/dto/index.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import type { SanitizedUser } from '../users/index.js';
 import { ClassesController } from './classes.controller.js';
 import { ClassesService } from './classes.service.js';
-import { TasksService } from '../tasks/tasks.service.js';
-import { Role } from '@prisma/client';
-import { TaskStatus, TaskStatusFilter } from '../tasks/dto/index.js';
-import type { SanitizedUser } from '../users/index.js';
 
 describe('ClassesController', () => {
   let controller: ClassesController;
   let classesService: {
     getEnrolledClasses: ReturnType<typeof vi.fn>;
     getClassDetails: ReturnType<typeof vi.fn>;
+    createClass: ReturnType<typeof vi.fn>;
+    getTeacherClasses: ReturnType<typeof vi.fn>;
+    getTeacherClassById: ReturnType<typeof vi.fn>;
+    updateClass: ReturnType<typeof vi.fn>;
+    deleteClass: ReturnType<typeof vi.fn>;
   };
   let tasksService: {
     getClassTasks: ReturnType<typeof vi.fn>;
   };
 
-  const mockUser: SanitizedUser = {
+  const studentUser: SanitizedUser = {
     id: 10,
     email: 'student@catabloc.com',
     username: 'code_cat',
@@ -29,10 +35,31 @@ describe('ClassesController', () => {
     updatedAt: new Date(),
   };
 
+  const teacherUser: SanitizedUser = {
+    ...studentUser,
+    id: 2,
+    email: 'teacher@catabloc.com',
+    username: 'prof_cat',
+    role: Role.TEACHER,
+  };
+
+  const adminUser: SanitizedUser = {
+    ...studentUser,
+    id: 1,
+    email: 'admin@catabloc.com',
+    username: 'admin_cat',
+    role: Role.ADMIN,
+  };
+
   beforeEach(() => {
     classesService = {
       getEnrolledClasses: vi.fn(),
       getClassDetails: vi.fn(),
+      createClass: vi.fn(),
+      getTeacherClasses: vi.fn(),
+      getTeacherClassById: vi.fn(),
+      updateClass: vi.fn(),
+      deleteClass: vi.fn(),
     };
     tasksService = {
       getClassTasks: vi.fn(),
@@ -44,43 +71,72 @@ describe('ClassesController', () => {
     );
   });
 
-  describe('getEnrolledClasses', () => {
-    it('should delegate to classesService.getEnrolledClasses with user id', async () => {
-      const mockResult = [
-        {
-          id: 100,
-          name: 'Algorithms',
-          teacher: { id: 2, username: 'prof' },
-          totalTasksAssigned: 5,
-          totalTasksCompleted: 3,
-          completionPercentage: 60,
-        },
-      ];
+  describe('getClasses', () => {
+    it('should dispatch STUDENT to getEnrolledClasses', async () => {
+      const mockResult = [{ id: 100, name: 'Algorithms' }];
       classesService.getEnrolledClasses.mockResolvedValue(mockResult);
 
-      const result = await controller.getEnrolledClasses(mockUser);
+      const result = await controller.getClasses(studentUser);
 
       expect(classesService.getEnrolledClasses).toHaveBeenCalledWith(10);
+      expect(classesService.getTeacherClasses).not.toHaveBeenCalled();
+      expect(result).toBe(mockResult);
+    });
+
+    it('should dispatch TEACHER to getTeacherClasses', async () => {
+      const mockResult = [{ id: 10, name: 'My Class' }];
+      classesService.getTeacherClasses.mockResolvedValue(mockResult);
+
+      const result = await controller.getClasses(teacherUser);
+
+      expect(classesService.getTeacherClasses).toHaveBeenCalledWith(2);
+      expect(classesService.getEnrolledClasses).not.toHaveBeenCalled();
+      expect(result).toBe(mockResult);
+    });
+
+    it('should dispatch ADMIN to getTeacherClasses', async () => {
+      const mockResult = [{ id: 11, name: 'Admin Class' }];
+      classesService.getTeacherClasses.mockResolvedValue(mockResult);
+
+      const result = await controller.getClasses(adminUser);
+
+      expect(classesService.getTeacherClasses).toHaveBeenCalledWith(1);
+      expect(classesService.getEnrolledClasses).not.toHaveBeenCalled();
       expect(result).toBe(mockResult);
     });
   });
 
-  describe('getClassDetails', () => {
-    it('should delegate to classesService.getClassDetails with user id and class id', async () => {
-      const mockResult = {
-        id: 100,
-        name: 'Algorithms',
-        teacher: { id: 2, username: 'prof' },
-        totalTasksAssigned: 5,
-        totalTasksCompleted: 3,
-        completionPercentage: 60,
-        enrolledAt: new Date(),
-      };
+  describe('getClassById', () => {
+    it('should dispatch STUDENT to getClassDetails', async () => {
+      const mockResult = { id: 100, name: 'Algorithms' };
       classesService.getClassDetails.mockResolvedValue(mockResult);
 
-      const result = await controller.getClassDetails(mockUser, 100);
+      const result = await controller.getClassById(studentUser, 100);
 
       expect(classesService.getClassDetails).toHaveBeenCalledWith(10, 100);
+      expect(classesService.getTeacherClassById).not.toHaveBeenCalled();
+      expect(result).toBe(mockResult);
+    });
+
+    it('should dispatch TEACHER to getTeacherClassById', async () => {
+      const mockResult = { id: 10, name: 'My Class', students: [] };
+      classesService.getTeacherClassById.mockResolvedValue(mockResult);
+
+      const result = await controller.getClassById(teacherUser, 10);
+
+      expect(classesService.getTeacherClassById).toHaveBeenCalledWith(2, 10);
+      expect(classesService.getClassDetails).not.toHaveBeenCalled();
+      expect(result).toBe(mockResult);
+    });
+
+    it('should dispatch ADMIN to getTeacherClassById', async () => {
+      const mockResult = { id: 11, name: 'Admin Class', students: [] };
+      classesService.getTeacherClassById.mockResolvedValue(mockResult);
+
+      const result = await controller.getClassById(adminUser, 11);
+
+      expect(classesService.getTeacherClassById).toHaveBeenCalledWith(1, 11);
+      expect(classesService.getClassDetails).not.toHaveBeenCalled();
       expect(result).toBe(mockResult);
     });
   });
@@ -106,10 +162,71 @@ describe('ClassesController', () => {
       tasksService.getClassTasks.mockResolvedValue(mockTasks);
 
       const query = { status: TaskStatusFilter.COMPLETED };
-      const result = await controller.getClassTasks(mockUser, 100, query);
+      const result = await controller.getClassTasks(studentUser, 100, query);
 
       expect(tasksService.getClassTasks).toHaveBeenCalledWith(10, 100, query);
       expect(result).toBe(mockTasks);
+    });
+  });
+
+  describe('teacher CRUD mutations', () => {
+    it('should delegate createClass to classesService', async () => {
+      const dto = { name: 'Intro to Loops', description: 'Week 1' };
+      const mockRes = { id: 1, ...dto };
+      classesService.createClass.mockResolvedValue(mockRes);
+
+      const result = await controller.createClass(teacherUser, dto);
+
+      expect(classesService.createClass).toHaveBeenCalledWith(2, dto);
+      expect(result).toBe(mockRes);
+    });
+
+    it('should delegate updateClass to classesService', async () => {
+      const dto = { name: 'Updated Class' };
+      const mockRes = { id: 1, name: 'Updated Class' };
+      classesService.updateClass.mockResolvedValue(mockRes);
+
+      const result = await controller.updateClass(teacherUser, 1, dto);
+
+      expect(classesService.updateClass).toHaveBeenCalledWith(2, 1, dto);
+      expect(result).toBe(mockRes);
+    });
+
+    it('should delegate deleteClass to classesService', async () => {
+      const mockRes = { deleted: true, id: 1 };
+      classesService.deleteClass.mockResolvedValue(mockRes);
+
+      const result = await controller.deleteClass(teacherUser, 1);
+
+      expect(classesService.deleteClass).toHaveBeenCalledWith(2, 1);
+      expect(result).toBe(mockRes);
+    });
+  });
+
+  describe('role metadata', () => {
+    it('should configure expected @Roles metadata per endpoint', () => {
+      const getRoles = (methodName: keyof ClassesController) => {
+        const descriptor = Object.getOwnPropertyDescriptor(
+          ClassesController.prototype,
+          methodName,
+        );
+        return Reflect.getMetadata(ROLES_KEY, descriptor?.value);
+      };
+
+      expect(getRoles('getClasses')).toEqual([
+        Role.STUDENT,
+        Role.TEACHER,
+        Role.ADMIN,
+      ]);
+      expect(getRoles('getClassById')).toEqual([
+        Role.STUDENT,
+        Role.TEACHER,
+        Role.ADMIN,
+      ]);
+      expect(getRoles('getClassTasks')).toEqual([Role.STUDENT, Role.ADMIN]);
+      expect(getRoles('createClass')).toEqual([Role.TEACHER, Role.ADMIN]);
+      expect(getRoles('updateClass')).toEqual([Role.TEACHER, Role.ADMIN]);
+      expect(getRoles('deleteClass')).toEqual([Role.TEACHER, Role.ADMIN]);
     });
   });
 });
