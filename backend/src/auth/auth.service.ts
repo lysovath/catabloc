@@ -299,9 +299,12 @@ export class AuthService {
   }
 
   /**
-   * Completes Google OAuth login or onboarding.
-   * If existing: logs in and preserves existing role (never overwrites from query).
-   * If new: assigns role requested during initiation (defaulting to STUDENT).
+   * Completes Google OAuth login, onboarding, and secure account linking.
+   * - If existing user by googleId: logs in directly, preserving existing role.
+   * - If existing user by email:
+   *   - If existing local account is UNVERIFIED: strictly REJECTS auto-linking to prevent account takeover.
+   *   - If existing local account is VERIFIED: safely links the Google account and logs in.
+   * - If completely new user: registers account with Google-verified status and requested role.
    */
   async handleGoogleUser(params: {
     googleProfile: {
@@ -321,32 +324,65 @@ export class AuthService {
     const { googleProfile, requestedRole } = params;
     const email = googleProfile.email.toLowerCase().trim();
 
-    let user = await this.usersService.findByEmail(email);
+    if (!googleProfile.isEmailVerified) {
+      throw new ForbiddenException(
+        'The Google account email is not verified.',
+      );
+    }
+
+    let user = await this.usersService.findByGoogleId(googleProfile.id);
     let isNewUser = false;
 
     if (!user) {
-      isNewUser = true;
-      const role =
-        requestedRole && (requestedRole === Role.TEACHER || requestedRole === Role.STUDENT)
-          ? requestedRole
-          : Role.STUDENT;
+      const existingByEmail = await this.usersService.findByEmail(email);
 
-      const username = await this.resolveUniqueUsername(
-        googleProfile.name,
-        email,
-      );
+      if (existingByEmail) {
+        // Account Linking Security Rule:
+        // Never auto-link an unverified local account to a Google login.
+        if (!existingByEmail.isEmailVerified) {
+          throw new ForbiddenException(
+            'An unverified account with this email already exists. Please verify your email before linking your Google account.',
+          );
+        }
 
-      // Generate a strong random password hash for OAuth accounts
-      const randomPassword = crypto.randomBytes(32).toString('hex');
-      const passwordHash = await bcrypt.hash(randomPassword, 10);
+        // Account is already linked to a different Google account
+        if (existingByEmail.googleId && existingByEmail.googleId !== googleProfile.id) {
+          throw new ConflictException(
+            'This account is already linked to a different Google account.',
+          );
+        }
 
-      user = await this.usersService.create({
-        email,
-        username,
-        passwordHash,
-        role,
-        isEmailVerified: googleProfile.isEmailVerified,
-      });
+        // Safe Account Linking: verified local account linked to Google account
+        user = await this.usersService.linkGoogleAccount(
+          existingByEmail.id,
+          googleProfile.id,
+        );
+      } else {
+        // Completely new user onboarding via Google
+        isNewUser = true;
+        const role =
+          requestedRole && (requestedRole === Role.TEACHER || requestedRole === Role.STUDENT)
+            ? requestedRole
+            : Role.STUDENT;
+
+        const username = await this.resolveUniqueUsername(
+          googleProfile.name,
+          email,
+        );
+
+        // Generate a strong random password hash for OAuth accounts
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(randomPassword, 10);
+
+        user = await this.usersService.create({
+          email,
+          username,
+          passwordHash,
+          googleId: googleProfile.id,
+          role,
+          isEmailVerified: true,
+        });
+      }
     }
 
     const { accessToken, refreshToken } = await this.generateTokens(user);
@@ -356,6 +392,27 @@ export class AuthService {
       accessToken,
       refreshToken,
       isNewUser,
+    };
+  }
+
+  /**
+   * Sets or updates password for an authenticated account (e.g. Google-authenticated users).
+   */
+  async setPassword(
+    userId: number,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.usersService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('User account no longer exists');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.usersService.setPassword(userId, passwordHash);
+
+    return {
+      message:
+        'Password updated successfully! You can now sign in with either your password or Google.',
     };
   }
 }

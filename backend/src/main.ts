@@ -81,7 +81,26 @@ async function bootstrap() {
     // Redirect user browser back to frontend
     res.redirect(302, redirectUrl);
   },
-
+  onError: async (
+    req: Request,
+    res: Response,
+    error: {
+      code: string;
+      message: string;
+      statusCode: number;
+      email?: string;
+    },
+  ) => {
+    const frontendBaseUrl =
+      corsOrigins[0]?.replace(/\/$/, '') || 'http://localhost:5173';
+    const redirectUrl = new URL('/signin', frontendBaseUrl);
+    redirectUrl.searchParams.set('error', error.message);
+    redirectUrl.searchParams.set('errorCode', error.code);
+    if (error.email) {
+      redirectUrl.searchParams.set('email', error.email);
+    }
+    res.redirect(302, redirectUrl.toString());
+  },
   });
 
   app.use('/auth/google', googleRouter);
