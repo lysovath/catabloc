@@ -51,6 +51,9 @@ model User {
   createdLevels             Level[]   @relation("CreatedLevels")
   levelProgress             UserLevelProgress[]
   submissions               LevelSubmission[]
+  taughtClasses             Class[]              @relation("TeacherClasses")
+  enrolledClasses           ClassEnrollment[]    @relation("StudentEnrollments")
+  createdInvitations        ClassInvitation[]    @relation("CreatedClassInvitations")
 
   @@map("users")
 }
@@ -104,8 +107,82 @@ model Level {
 
   progress      UserLevelProgress[]
   submissions   LevelSubmission[]
+  taskLevels    TaskLevel[]
 
   @@map("levels")
+}
+
+model Class {
+  id          Int               @id @default(autoincrement())
+  name        String
+  description String?
+  code        String            @unique
+  teacherId   Int
+  teacher     User              @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
+  enrollments ClassEnrollment[]
+  tasks       Task[]
+  invitations ClassInvitation[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@map("classes")
+}
+
+model ClassInvitation {
+  id          Int       @id @default(autoincrement())
+  token       String    @unique
+  classId     Int
+  createdById Int
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("CreatedClassInvitations", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([createdById, expiresAt])
+  @@map("class_invitations")
+}
+
+model ClassEnrollment {
+  id         Int      @id @default(autoincrement())
+  classId    Int
+  studentId  Int
+  class      Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student    User     @relation("StudentEnrollments", fields: [studentId], references: [id], onDelete: Cascade)
+  enrolledAt DateTime @default(now())
+
+  @@unique([classId, studentId])
+  @@map("class_enrollments")
+}
+
+model Task {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  classId     Int
+  class       Class       @relation(fields: [classId], references: [id], onDelete: Cascade)
+  weekNumber  Int?
+  dueDate     DateTime?
+  isAssigned  Boolean     @default(false)
+  assignedAt  DateTime?
+  taskLevels  TaskLevel[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("tasks")
+}
+
+model TaskLevel {
+  id      Int   @id @default(autoincrement())
+  taskId  Int
+  levelId Int
+  order   Int   @default(0)
+  task    Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  level   Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, levelId])
+  @@map("task_levels")
 }
 
 model UserLevelProgress {

@@ -1,10 +1,10 @@
-import { HomeNavbar, HomeFooter } from '../components/home'
+import { HomeNavbar, HomeFooter } from '../features/landing'
 import {
   HeroSection,
   HowItWorksSection,
   TeachersSection,
   GamesSection,
-} from '../components/sections'
+} from '../features/landing'
 
 /**
  * Catabloc landing page.

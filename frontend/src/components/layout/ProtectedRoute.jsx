@@ -6,8 +6,8 @@ import { useAuth } from '../../features/auth'
  * Displays a retro arcade loading state while checking silent session refresh,
  * and redirects unauthenticated users to /signin.
  */
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth()
+export default function ProtectedRoute({ children, allowedRoles }) {
+  const { user, isAuthenticated, loading } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -30,6 +30,10 @@ export default function ProtectedRoute({ children }) {
 
   if (!isAuthenticated) {
     return <Navigate to="/signin" state={{ from: location }} replace />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    return <Navigate to="/levels" replace />
   }
 
   return children
