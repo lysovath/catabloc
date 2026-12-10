@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import { ProtectedRoute } from '../components/layout'
 
 const LandingPage = lazy(() => import('../pages/LandingPage'))
+const AboutPage = lazy(() => import('../pages/AboutPage'))
 const SignUpPage = lazy(() => import('../pages/SignUpPage'))
 const SignInPage = lazy(() => import('../pages/SignInPage'))
 const GoogleOAuthCallbackPage = lazy(() => import('../pages/GoogleOAuthCallbackPage'))
@@ -12,7 +13,7 @@ const ClassDetailPage = lazy(() => import('../pages/ClassDetailPage'))
 const LevelsPage = lazy(() => import('../pages/LevelsPage'))
 const GamePage = lazy(() => import('../pages/GamePage'))
 const TeacherGamesPage = lazy(() => import('../pages/TeacherGamesPage'))
-const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
+const ErrorPage = lazy(() => import('../pages/NotFoundPage'))
 
 // Optional local dev preview route (isolated and gitignored)
 const previewModules = import.meta.glob('../preview/LevelPreviewPage.jsx', { eager: true })
@@ -29,6 +30,7 @@ export default function AppRoutes() {
     >
       <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/signin" element={<SignInPage />} />
       <Route path="/auth/callback" element={<GoogleOAuthCallbackPage />} />
@@ -75,7 +77,8 @@ export default function AppRoutes() {
         }
       />
       {LevelPreviewPage && <Route path="/preview/level" element={<LevelPreviewPage />} />}
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="/error/:statusCode" element={<ErrorPage />} />
+      <Route path="*" element={<ErrorPage />} />
       </Routes>
     </Suspense>
   )

@@ -6,9 +6,9 @@ import { keyboardFocus, primaryButton } from './buttonStyles'
 
 // `href: null` = the page doesn't exist yet, so it is shown but not linked.
 const NAV_LINKS = [
-  { label: 'Games', href: '#games' },
-  { label: 'For Teachers', href: '#teachers' },
-  { label: 'Community', href: null },
+  { label: 'Games', href: '/#games' },
+  { label: 'For Teachers', href: '/#teachers' },
+  { label: 'About Us', href: '/about' },
 ]
 
 function NavItem({ link, className, onClick }) {
@@ -19,6 +19,15 @@ function NavItem({ link, className, onClick }) {
       </span>
     )
   }
+
+  if (link.href.startsWith('/') && !link.href.includes('#')) {
+    return (
+      <Link to={link.href} onClick={onClick} className={`${keyboardFocus} ${className}`}>
+        {link.label}
+      </Link>
+    )
+  }
+
   return (
     <a href={link.href} onClick={onClick} className={`${keyboardFocus} ${className}`}>
       {link.label}

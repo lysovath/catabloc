@@ -8,7 +8,7 @@ const COLUMNS = [
   {
     title: 'About',
     links: [
-      { label: 'About Us', kind: 'soon' },
+      { label: 'About Us', kind: 'internal', href: '/about' },
       { label: 'Community', kind: 'soon' },
       { label: 'Help Center', kind: 'soon' },
     ],

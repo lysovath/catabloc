@@ -11,9 +11,9 @@ import catLogo from '../../assets/catabloc-logo.svg'
 export default function Navbar({
   links = [
     { label: 'Games', href: '/levels' },
-    { label: 'Learn', href: '#learn' },
-    { label: 'Classes', href: '#classes' },
-    { label: 'About', href: '#about' },
+    { label: 'Learn', href: '/#how-it-works' },
+    { label: 'Classes', href: '/my-classes' },
+    { label: 'About', href: '/#teachers' },
   ],
   showLinks = true,
   brandName = 'CATABLOC',
@@ -67,13 +67,13 @@ export default function Navbar({
           {hasLinks && (
             <nav className="hidden md:flex items-center gap-8 lg:gap-10">
               {links.map((link) => (
-                <a
+                <NavbarLink
                   key={link.label}
-                  href={link.href}
+                  link={link}
                   className="font-retro text-xs md:text-sm text-gray-300 hover:text-blue-400 tracking-wider transition-all duration-200 hover:drop-shadow-[0_0_10px_rgba(12,2,221,0.8)]"
                 >
                   {link.label}
-                </a>
+                </NavbarLink>
               ))}
             </nav>
           )}
@@ -181,17 +181,33 @@ export default function Navbar({
       {hasLinks && mobileMenuOpen && (
         <div className="sm:hidden border-t border-brand-blue/40 bg-[#0D0D0D] px-4 pt-3 pb-5 space-y-3">
           {links.map((link) => (
-            <a
+            <NavbarLink
               key={link.label}
-              href={link.href}
+              link={link}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 rounded-xs font-retro text-xs text-gray-300 hover:text-blue-400 hover:bg-[#171717] tracking-wider transition-colors"
             >
               {link.label}
-            </a>
+            </NavbarLink>
           ))}
         </div>
       )}
     </header>
+  )
+}
+
+function NavbarLink({ link, onClick, className, children }) {
+  if (link.href.startsWith('/') && !link.href.includes('#')) {
+    return (
+      <Link to={link.href} onClick={onClick} className={className}>
+        {children}
+      </Link>
+    )
+  }
+
+  return (
+    <a href={link.href} onClick={onClick} className={className}>
+      {children}
+    </a>
   )
 }
