@@ -1,11 +1,31 @@
-
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/index.js';
 import { GeminiProvider } from './providers/gemini.provider.js';
 import { GroqProvider } from './providers/groq.provider.js';
-import { AiProvider } from './ai-provider.interface.js';
+import { AiPromptOptions, AiProvider, ChatMessage } from './ai-provider.interface.js';
 import { RequestHintDto } from './dto/request-hint.dto.js';
 import { RequestChatDto } from './dto/request-chat.dto.js';
+
+const MAX_STORED_CHAT_MESSAGES = 5;
+
+export interface StoredChatMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: Date;
+}
+
+interface GameContextInput {
+  levelTitle: string;
+  goalDescription?: string;
+  theoryText?: string;
+  startConfig?: { x: number; y: number; direction?: string };
+  goalConfig?: { x: number; y: number };
+  obstacles?: Array<{ type: string; x: number; y: number }>;
+  currentBlocks?: any[];
+  lastError?: string;
+}
 
 @Injectable()
 export class AiService {
@@ -13,6 +33,7 @@ export class AiService {
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
     private readonly geminiProvider: GeminiProvider,
     private readonly groqProvider: GroqProvider,
   ) {}
@@ -29,22 +50,22 @@ export class AiService {
   }
 
   /**
-   * Sanitizer to guard against leaking direct block codes or solution sequences.
-   * If the LLM generates explicit block syntax like "MOVE_FORWARD, TURN_LEFT" or raw code blocks,
-   * we sanitize it into safe, conceptual Socratic guidance.
+   * Sanitizer to guard against leaking direct block syntax or solution sequences
+   * while preserving the AI's dynamic problem-specific analysis.
    */
-  private sanitizeOutput(rawHint: string): string {
-    let cleaned = rawHint.trim();
+  private sanitizeOutput(rawReply: string): string {
+    let cleaned = rawReply.trim();
 
     // Remove markdown code fences if generated
     cleaned = cleaned.replace(/```[a-z]*\n?([\s\S]*?)```/gi, '$1').trim();
 
-    // Check for explicit consecutive block names
-    const blockListRegex = /(MOVE_FORWARD|TURN_LEFT|TURN_RIGHT|JUMP|COLLECT|REPEAT|IF_ELSE|WHILE)(\s*[,;->]\s*(MOVE_FORWARD|TURN_LEFT|TURN_RIGHT|JUMP|COLLECT|REPEAT)){2,}/i;
-    
+    // Redact explicit multi-step raw block sequences inline without replacing the whole analysis
+    const blockListRegex =
+      /(MOVE_FORWARD|TURN_LEFT|TURN_RIGHT|JUMP|COLLECT|REPEAT|IF_ELSE|WHILE)(\s*[,;->]\s*(MOVE_FORWARD|TURN_LEFT|TURN_RIGHT|JUMP|COLLECT|REPEAT|IF_ELSE|WHILE)){2,}/gi;
+
     if (blockListRegex.test(cleaned)) {
-      this.logger.warn('AI output contained raw block sequence leak! Scrubbing response.');
-      return 'Take a look at your cat’s path! Count each step carefully from your start position to the goal, and check whether your turns are facing the open tiles. 🐾';
+      this.logger.warn('AI output contained raw block sequence leak! Redacting sequence inline.');
+      cleaned = cleaned.replace(blockListRegex, 'a sequence of steps');
     }
 
     // Replace raw uppercase block names with friendly natural phrasing
@@ -52,127 +73,206 @@ export class AiService {
       .replace(/\bMOVE_FORWARD\b/g, 'step forward')
       .replace(/\bTURN_LEFT\b/g, 'turn left')
       .replace(/\bTURN_RIGHT\b/g, 'turn right')
-      .replace(/\bREPEAT\b/g, 'repeat loop');
+      .replace(/\bJUMP\b/g, 'jump')
+      .replace(/\bCOLLECT\b/g, 'collect')
+      .replace(/\bREPEAT\b/g, 'repeat loop')
+      .replace(/\bIF_ELSE\b/g, 'if-else check')
+      .replace(/\bWHILE\b/g, 'while loop');
 
     return cleaned;
   }
 
-  /**
-   * Short-circuit guards — handle trivial cases deterministically
-   * without wasting an API call, since LLMs cannot do spatial math reliably.
-   */
-  private getStaticHint(dto: RequestHintDto): string | null {
-    const { startConfig, goalConfig, currentBlocks } = dto;
+  private buildGameContext(input: GameContextInput, includeLastError = true): string {
+    const blocksLine =
+      input.currentBlocks && input.currentBlocks.length > 0
+        ? `Workspace Blocks (${input.currentBlocks.length}): ${JSON.stringify(input.currentBlocks)}`
+        : 'Workspace Blocks: EMPTY (no blocks placed yet).';
 
-    // Guard: cat is already on the goal tile
-    if (
-      startConfig &&
-      goalConfig &&
-      startConfig.x === goalConfig.x &&
-      startConfig.y === goalConfig.y
-    ) {
-      return "Meow! Your cat is already on the goal tile—you don't need any blocks for this one!";
+    const errorLine =
+      includeLastError && input.lastError
+        ? `Last Simulation Crash: "${input.lastError}"`
+        : 'Last Simulation Crash: None';
+
+    return [
+      '[Level Context]',
+      `Level: ${input.levelTitle}`,
+      input.goalDescription ? `Goal: ${input.goalDescription}` : '',
+      input.theoryText ? `Lesson Concept: ${input.theoryText}` : '',
+      input.startConfig
+        ? `Start: (${input.startConfig.x}, ${input.startConfig.y}), Facing: ${input.startConfig.direction || 'EAST'}`
+        : '',
+      input.goalConfig ? `Target Goal: (${input.goalConfig.x}, ${input.goalConfig.y})` : '',
+      input.obstacles && input.obstacles.length > 0
+        ? `Map Hazards: ${input.obstacles.map((o) => `${o.type}@(${o.x},${o.y})`).join(', ')}`
+        : 'Map Hazards: None',
+      '',
+      '[Student State]',
+      blocksLine,
+      errorLine,
+    ]
+      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+      .join('\n');
+  }
+
+  private async runWithFailover(
+    actionLabel: string,
+    executor: (provider: AiProvider, options: AiPromptOptions) => Promise<string>,
+    options: AiPromptOptions,
+  ): Promise<{ text: string; provider: string }> {
+    const provider = this.getActiveProvider();
+
+    try {
+      const raw = await executor(provider, options);
+      return {
+        text: this.sanitizeOutput(raw),
+        provider: provider.name,
+      };
+    } catch (error: any) {
+      this.logger.error(`AI ${actionLabel} failed with provider [${provider.name}]: ${error.message}`);
+
+      const fallbackProvider = provider.name === 'gemini' ? this.groqProvider : this.geminiProvider;
+      this.logger.log(`Attempting ${actionLabel} fallback to provider [${fallbackProvider.name}]`);
+
+      const raw = await executor(fallbackProvider, options);
+      return {
+        text: this.sanitizeOutput(raw),
+        provider: `${fallbackProvider.name} (fallback)`,
+      };
     }
-
-    // Guard: workspace is empty and no crash — give a direction nudge
-    if (!currentBlocks || currentBlocks.length === 0) {
-      if (startConfig && goalConfig) {
-        const dx = goalConfig.x - startConfig.x;
-        const dy = goalConfig.y - startConfig.y;
-        const primaryDir =
-          Math.abs(dx) >= Math.abs(dy)
-            ? dx > 0 ? 'right' : 'left'
-            : dy > 0 ? 'down' : 'up';
-        return `Meow! The goal is to your ${primaryDir}—which block moves the cat that way?`;
-      }
-    }
-
-    return null; // no short-circuit; let the LLM handle it
   }
 
   async getHint(dto: RequestHintDto): Promise<{ hint: string; provider: string; tier: number }> {
     const tier = Math.min(Math.max(dto.hintTier ?? 1, 1), 3);
 
-    // Try deterministic short-circuit first (no API call needed)
-    const staticHint = this.getStaticHint(dto);
-    if (staticHint) {
-      this.logger.log('Returning static hint (short-circuit guard triggered).');
-      return { hint: staticHint, provider: 'static', tier };
-    }
-
-    const provider = this.getActiveProvider();
-
     const tierGuidance =
       tier === 1
-        ? 'TIER 1 (THE NUDGE): Give a high-level spatial orientation clue (e.g., general direction of the goal or first step). Do NOT mention specific blocks, numbers, or crash hazards.'
+        ? 'TIER 1 (THE NUDGE): Analyze their current blocks (or empty workspace) relative to the start and goal. Give a subtle spatial/first-step nudge without naming specific blocks or exact coordinates.'
         : tier === 2
-        ? `TIER 2 (CONCEPTUAL CLUE): Connect their code to the Lesson Concept ("${dto.theoryText || 'the level goal'}"). Ask a reflective question about how to structure their blocks to solve it.`
-        : 'TIER 3 (DIRECT LOGIC AUDIT): Pinpoint the exact bottleneck step, divergence, or crash tile. Ask what turn or action must happen right before that point.';
+        ? `TIER 2 (CONCEPTUAL CLUE): Analyze their current blocks against the Lesson Concept ("${dto.theoryText || 'the level goal'}"). Ask one focused question connecting their placed blocks to the concept.`
+        : 'TIER 3 (DIRECT LOGIC AUDIT): Trace their current blocks step-by-step against the map hazards and goal. Pinpoint the exact step or turn causing the problem and ask how to adjust it.';
 
     const systemInstruction = `
 You are the Catabloc Socratic AI Cat Tutor in a retro arcade puzzle game.
 
 ABSOLUTE CONSTRAINTS:
-1. HARD LIMIT: Exactly 1 or 2 sentences total. MAXIMUM 25 WORDS.
-2. ZERO FLUFF. No pleasantries, no conversational filler, no praising ("You've got the right idea", "Great effort!").
-3. NEVER reveal exact block names, sequences, or numbers.
+1. HARD LIMIT: 1 to 2 sentences total. MAXIMUM 25 WORDS.
+2. ZERO FLUFF. No pleasantries or generic filler. Analyze the student's actual workspace blocks and map state.
+3. NEVER reveal exact block sequences, enum names, or full solutions.
 4. TARGETED TIER BEHAVIOR:
    ${tierGuidance}
-5. Example response format:
-   "Meow! You hit water after the first move—which way should you turn before taking that second step?"
 `.trim();
 
     const prompt = `
-[Level Context]
-Level: ${dto.levelTitle}
-${dto.goalDescription ? `Goal: ${dto.goalDescription}` : ''}
-${dto.theoryText ? `Lesson Concept: ${dto.theoryText}` : ''}
-${dto.startConfig ? `Start: (${dto.startConfig.x}, ${dto.startConfig.y}), Facing: ${dto.startConfig.direction || 'EAST'}` : ''}
-${dto.goalConfig ? `Target Goal: (${dto.goalConfig.x}, ${dto.goalConfig.y})` : ''}
-${dto.obstacles && dto.obstacles.length > 0
-  ? `Map Hazards: ${dto.obstacles.map(o => `${o.type}@(${o.x},${o.y})`).join(', ')}`
-  : ''}
+${this.buildGameContext(dto, tier >= 2)}
 
-[Student State]
-Hint Tier: ${tier} (1=Nudge, 2=Conceptual Clue, 3=Direct Logic Audit)
-${dto.currentBlocks && dto.currentBlocks.length > 0 
-  ? `Workspace Blocks (${dto.currentBlocks.length}): ${JSON.stringify(dto.currentBlocks)}` 
-  : 'Workspace is EMPTY.'}
-${tier >= 2 && dto.lastError ? `Simulation Crash: "${dto.lastError}"` : ''}
-
-Give a 1 to 2 sentence precise Socratic hint (under 30 words) strictly obeying Tier ${tier}. No filler.
+Analyze the student's actual current blocks and level state, and give 1 precise Socratic hint (max 25 words) for Tier ${tier}.
 `.trim();
 
-    try {
-      const rawHint = await provider.generateText(prompt, {
+    const result = await this.runWithFailover(
+      'hint',
+      (provider, options) => provider.generateText(prompt, options),
+      {
         systemInstruction,
         temperature: 0.3,
-        maxTokens: 100,
+        maxTokens: 120,
+      },
+    );
+
+    return {
+      hint: result.text,
+      provider: result.provider,
+      tier,
+    };
+  }
+
+  /**
+   * Fetch up to the 5 most recent chat messages for a student on a specific level,
+   * ordered chronologically from oldest to newest for UI rendering.
+   */
+  async getChatHistory(userId: number, levelId: number): Promise<StoredChatMessage[]> {
+    const rows = await this.prisma.aiChatMessage.findMany({
+      where: { userId, levelId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: MAX_STORED_CHAT_MESSAGES,
+      select: {
+        id: true,
+        role: true,
+        content: true,
+        createdAt: true,
+      },
+    });
+
+    return rows.reverse().map((row) => ({
+      id: row.id,
+      role: row.role === 'assistant' ? 'assistant' : 'user',
+      content: row.content,
+      createdAt: row.createdAt,
+    }));
+  }
+
+  /**
+   * Clear stored chat messages for a student on a specific level.
+   */
+  async clearChatHistory(userId: number, levelId: number): Promise<{ deletedCount: number }> {
+    const result = await this.prisma.aiChatMessage.deleteMany({
+      where: { userId, levelId },
+    });
+    return { deletedCount: result.count };
+  }
+
+  /**
+   * Persist the latest student prompt + AI reply and trim older records so
+   * at most 5 messages remain stored per (userId, levelId).
+   */
+  private async saveChatTurn(
+    userId: number,
+    levelId: number,
+    userContent: string,
+    assistantContent: string,
+  ): Promise<StoredChatMessage[] | undefined> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.aiChatMessage.create({
+          data: {
+            userId,
+            levelId,
+            role: 'user',
+            content: userContent,
+          },
+        });
+
+        await tx.aiChatMessage.create({
+          data: {
+            userId,
+            levelId,
+            role: 'assistant',
+            content: assistantContent,
+          },
+        });
+
+        const overflow = await tx.aiChatMessage.findMany({
+          where: { userId, levelId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          skip: MAX_STORED_CHAT_MESSAGES,
+          select: { id: true },
+        });
+
+        if (overflow.length > 0) {
+          await tx.aiChatMessage.deleteMany({
+            where: {
+              id: { in: overflow.map((m) => m.id) },
+            },
+          });
+        }
       });
 
-      return {
-        hint: this.sanitizeOutput(rawHint),
-        provider: provider.name,
-        tier,
-      };
+      return this.getChatHistory(userId, levelId);
     } catch (error: any) {
-      this.logger.error(`AI generation failed with provider [${provider.name}]: ${error.message}`);
-      
-      // Automatic fallback to alternative provider if available
-      const fallbackProvider = provider.name === 'gemini' ? this.groqProvider : this.geminiProvider;
-      this.logger.log(`Attempting fallback to provider [${fallbackProvider.name}]`);
-      
-      const rawHint = await fallbackProvider.generateText(prompt, {
-        systemInstruction,
-        temperature: 0.6,
-        maxTokens: 250,
-      });
-
-      return {
-        hint: this.sanitizeOutput(rawHint),
-        provider: `${fallbackProvider.name} (fallback)`,
-        tier,
-      };
+      // Do not fail the chat response if levelId does not exist in DB (e.g., ad-hoc test payloads)
+      this.logger.warn(
+        `Could not persist chat history for user=${userId}, level=${levelId}: ${error.message}`,
+      );
+      return undefined;
     }
   }
 
@@ -181,74 +281,67 @@ Give a 1 to 2 sentence precise Socratic hint (under 30 words) strictly obeying T
    * Handles multi-turn dialogue with students asking questions about concepts,
    * debugging logic, and puzzle guidance without giving away solution code.
    */
-  async chat(dto: RequestChatDto): Promise<{ reply: string; provider: string }> {
-    const provider = this.getActiveProvider();
+  async chat(
+    dto: RequestChatDto,
+    userId?: number,
+  ): Promise<{ reply: string; provider: string; history?: StoredChatMessage[] }> {
+    const incomingMessages = dto.messages || [];
 
-    // Keep the most recent 10 messages (sliding window) to prevent token bloat
-    const recentMessages = (dto.messages || []).slice(-10);
+    // If logged in with a levelId and the client sent only the latest prompt,
+    // prepend stored history so the AI retains recent context across page reloads.
+    let conversationWindow: ChatMessage[] = incomingMessages.slice(-10);
+    if (userId && dto.levelId && incomingMessages.length === 1) {
+      const stored = await this.getChatHistory(userId, dto.levelId);
+      const storedAsChat: ChatMessage[] = stored.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+      conversationWindow = [...storedAsChat, ...incomingMessages].slice(-10);
+    }
 
-    const gameContext = `
-[Level Context]
-Level: ${dto.levelTitle}
-${dto.goalDescription ? `Goal: ${dto.goalDescription}` : ''}
-${dto.theoryText ? `Lesson Concept: ${dto.theoryText}` : ''}
-${dto.startConfig ? `Start: (${dto.startConfig.x}, ${dto.startConfig.y}), Facing: ${dto.startConfig.direction || 'EAST'}` : ''}
-${dto.goalConfig ? `Target Goal: (${dto.goalConfig.x}, ${dto.goalConfig.y})` : ''}
-${dto.obstacles && dto.obstacles.length > 0 ? `Map Hazards: ${dto.obstacles.map((o) => `${o.type}@(${o.x},${o.y})`).join(', ')}` : ''}
-
-[Student Code State]
-${dto.currentBlocks && dto.currentBlocks.length > 0 ? `Workspace Blocks: ${JSON.stringify(dto.currentBlocks)}` : 'Workspace is currently empty.'}
-${dto.lastError ? `Last Crash: "${dto.lastError}"` : 'Simulation has not crashed.'}
-`.trim();
+    const gameContext = this.buildGameContext(dto, true);
 
     const systemInstruction = `
 You are the Catabloc Socratic AI Cat Tutor, a friendly retro-arcade cat companion in an educational programming puzzle game.
 
 PRIMARY ROLE:
-Help students learn computational thinking through dialogue. You answer questions about "why" things happen, explain programming concepts with cat analogies, and help them debug their own code.
+Analyze the student's actual placed workspace blocks, map coordinates, hazards, and crash errors to answer their questions dynamically. Explain programming concepts with simple cat analogies and guide them to debug their own code.
 
 CONTEXT:
 ${gameContext}
 
 STRICT PEDAGOGICAL & SAFETY RULES:
-1. NEVER output or give away the solution block sequence (e.g., do not say "You should put MOVE_FORWARD then TURN_RIGHT").
-2. Answer the student's question directly with an encouraging cat personality ("Meow! 🐾"), using friendly analogies (e.g. comparing loops to a cat chasing its tail a set number of times).
-3. Always follow your explanation with a reflective, guided question prompting the student to think about their next move.
-4. If the student asks for direct answers or code sequences, playfully decline in persona:
-   "Meow! 🐾 A clever coding cat learns by exploring! Let's check: which way is the cat facing right now?"
-5. If the student asks off-topic questions, gently steer them back to coding:
-   "Meow! While that's fascinating, our cat robot has a fish to catch! What step should we examine next?"
-6. LENGTH LIMIT: 2 to 4 sentences maximum. Keep it concise, friendly, and readable.
+1. ALWAYS base your analysis on the student's real current blocks, map coordinates, obstacles, and last crash above—never give generic or canned replies.
+2. NEVER output or give away the solution block sequence or raw block enum names.
+3. Keep a friendly, encouraging cat tutor persona ("Meow! 🐾") and end with a guiding question about their next step.
+4. If the student asks for the exact answer/solution, playfully decline in your own words and redirect them to inspect a specific part of their current blocks or direction.
+5. If the student asks off-topic questions, gently bring the focus back to their current puzzle and blocks.
+6. LENGTH LIMIT: 2 to 4 sentences maximum. Keep it concise, natural, and readable.
 `.trim();
 
-    try {
-      const rawReply = await provider.generateChat(recentMessages, {
+    const result = await this.runWithFailover(
+      'chat',
+      (provider, options) => provider.generateChat(conversationWindow, options),
+      {
         systemInstruction,
         temperature: 0.6,
         maxTokens: 350,
-      });
+      },
+    );
 
-      return {
-        reply: this.sanitizeOutput(rawReply),
-        provider: provider.name,
-      };
-    } catch (error: any) {
-      this.logger.error(`AI chat failed with provider [${provider.name}]: ${error.message}`);
+    let history: StoredChatMessage[] | undefined;
+    if (userId && dto.levelId) {
+      const latestUserMessage = [...incomingMessages]
+        .reverse()
+        .find((m) => m.role === 'user')?.content;
 
-      // Automatic fallback to alternative provider
-      const fallbackProvider = provider.name === 'gemini' ? this.groqProvider : this.geminiProvider;
-      this.logger.log(`Attempting chat fallback to provider [${fallbackProvider.name}]`);
-
-      const rawReply = await fallbackProvider.generateChat(recentMessages, {
-        systemInstruction,
-        temperature: 0.6,
-        maxTokens: 350,
-      });
-
-      return {
-        reply: this.sanitizeOutput(rawReply),
-        provider: `${fallbackProvider.name} (fallback)`,
-      };
+      if (latestUserMessage) {
+        history = await this.saveChatTurn(userId, dto.levelId, latestUserMessage, result.text);
+      }
     }
+
+    return history
+      ? { reply: result.text, provider: result.provider, history }
+      : { reply: result.text, provider: result.provider };
   }
 }

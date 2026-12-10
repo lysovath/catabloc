@@ -52,6 +52,7 @@ model User {
   submissions               LevelSubmission[]
   taughtClasses             Class[]              @relation("TeacherClasses")
   enrolledClasses           ClassEnrollment[]    @relation("StudentEnrollments")
+  aiChatMessages            AiChatMessage[]
 
   @@map("users")
 }
@@ -106,6 +107,7 @@ model Level {
   progress      UserLevelProgress[]
   submissions   LevelSubmission[]
   taskLevels    TaskLevel[]
+  aiChatMessages AiChatMessage[]
 
   @@map("levels")
 }
@@ -198,4 +200,18 @@ model LevelSubmission {
   createdAt    DateTime @default(now())
 
   @@map("level_submissions")
+}
+
+model AiChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId   Int
+  level     Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  role      String   // 'user' | 'assistant'
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, levelId, createdAt])
+  @@map("ai_chat_messages")
 }
