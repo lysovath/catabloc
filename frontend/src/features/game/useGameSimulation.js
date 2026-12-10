@@ -71,7 +71,7 @@ export function useGameSimulation({
   }, [level?.id, resetToStart])
 
   // Apply a single trace to the visual board
-  const applyTrace = useCallback((trace) => {
+  const applyTrace = useCallback((trace, previousTrace = null) => {
     if (!trace) return
 
     setCatPosition({
@@ -85,6 +85,46 @@ export function useGameSimulation({
 
     if (trace.inventory) {
       setInventory(trace.inventory)
+    }
+
+    const previousInventoryCounts = new Map()
+    for (const item of previousTrace?.inventory || []) {
+      previousInventoryCounts.set(item, (previousInventoryCounts.get(item) || 0) + 1)
+    }
+
+    const newlyCollectedCounts = new Map()
+    for (const item of trace.inventory || []) {
+      const previousCount = previousInventoryCounts.get(item) || 0
+      if (previousCount > 0) {
+        previousInventoryCounts.set(item, previousCount - 1)
+      } else {
+        newlyCollectedCounts.set(item, (newlyCollectedCounts.get(item) || 0) + 1)
+      }
+    }
+
+    if (newlyCollectedCounts.size > 0) {
+      const collectibles = level?.mapLayout?.collectibles || []
+      const collectedAtPosition = []
+      for (const item of collectibles) {
+        if (item.x !== trace.x || item.y !== trace.y) continue
+
+        const itemTag = item.color ? `${item.type}_${item.color}` : item.type
+        const remainingCount = newlyCollectedCounts.get(itemTag) || 0
+        if (remainingCount > 0) {
+          collectedAtPosition.push(item.id)
+          newlyCollectedCounts.set(itemTag, remainingCount - 1)
+        }
+      }
+
+      if (collectedAtPosition.length > 0) {
+        setCollectedItemIds((previousIds) => {
+          const nextIds = [...previousIds]
+          for (const id of collectedAtPosition) {
+            if (!nextIds.includes(id)) nextIds.push(id)
+          }
+          return nextIds.length === previousIds.length ? previousIds : nextIds
+        })
+      }
     }
 
     setActiveStepAction(trace.action)
@@ -122,7 +162,7 @@ export function useGameSimulation({
       if (nextIndex < traces.length) {
         setCurrentStepIndex(nextIndex)
         const trace = traces[nextIndex]
-        applyTrace(trace)
+        applyTrace(trace, traces[currentStepIndex])
 
         if (trace.event === 'FAILED') {
           setSimulationState('FAILED')
@@ -159,6 +199,7 @@ export function useGameSimulation({
     setIsDizzy(false)
     setIsCheering(false)
     setIsExecuting(true)
+    setCollectedItemIds([])
 
     try {
       let simResult = null
@@ -198,7 +239,7 @@ export function useGameSimulation({
         const nextTrace = simulationTraces[1]
         if (nextTrace) {
           setCurrentStepIndex(1)
-          applyTrace(nextTrace)
+          applyTrace(nextTrace, simulationTraces[0])
         }
 
         if (nextTrace?.event === 'FAILED') {
@@ -244,7 +285,7 @@ export function useGameSimulation({
     const nextIdx = currentStepIndex + 1
     const nextTrace = traces[nextIdx]
     setCurrentStepIndex(nextIdx)
-    applyTrace(nextTrace)
+    applyTrace(nextTrace, traces[currentStepIndex])
 
     if (nextTrace?.event === 'FAILED') return
     if (nextIdx === traces.length - 1) {
