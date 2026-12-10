@@ -59,6 +59,15 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Chapters', 'Me', 'TeacherLevels', 'CommunityLevels', 'Level', 'StudentDashboard'],
+  tagTypes: [
+    'Chapters',
+    'Me',
+    'TeacherLevels',
+    'CommunityLevels',
+    'Level',
+    'StudentDashboard',
+    'Classes',
+    'ClassInvitations',
+  ],
   endpoints: () => ({}), // endpoints are injected from authApi.js / levelsApi.js
 })

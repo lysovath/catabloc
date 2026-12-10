@@ -2,18 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../features/auth'
 import catLogo from '../../assets/catabloc-logo.svg'
+import { DEFAULT_NAV_LINKS, TEACHER_NAV_LINKS } from './navLinks'
 
 /**
  * Reusable Navbar component with the landing page's light theme,
  * pixel typography, and 3D arcade CTA button.
  */
 export default function Navbar({
-  links = [
-    { label: 'Games', href: '/levels' },
-    { label: 'Learn', href: '/#how-it-works' },
-    { label: 'Classes', href: '/my-classes' },
-    { label: 'About', href: '/#teachers' },
-  ],
+  links,
   showLinks = true,
   brandName = 'CATABLOC',
   logoSrc = catLogo,
@@ -28,6 +24,7 @@ export default function Navbar({
   const { user, isAuthenticated } = useAuth()
 
   const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN'
+  const navLinks = links ?? (isTeacherOrAdmin ? TEACHER_NAV_LINKS : DEFAULT_NAV_LINKS)
 
   const handleSignUpClick = () => {
     if (onSignUp) {
@@ -37,7 +34,7 @@ export default function Navbar({
     }
   }
 
-  const hasLinks = showLinks && links && links.length > 0
+  const hasLinks = showLinks && navLinks.length > 0
 
   return (
     <header
@@ -65,7 +62,7 @@ export default function Navbar({
           {/* Right: Navigation Links with Pixel Font & Theme Blue Hover Glow */}
           {hasLinks && (
             <nav className="hidden md:flex items-center gap-8 lg:gap-10">
-              {links.map((link) => (
+              {navLinks.map((link) => (
                 <NavbarLink
                   key={link.label}
                   link={link}
@@ -179,7 +176,7 @@ export default function Navbar({
       {/* Mobile Menu Drawer */}
       {hasLinks && mobileMenuOpen && (
         <div className="sm:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-5 space-y-3">
-          {links.map((link) => (
+          {navLinks.map((link) => (
             <NavbarLink
               key={link.label}
               link={link}

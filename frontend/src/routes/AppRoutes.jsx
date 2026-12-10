@@ -10,6 +10,8 @@ const GoogleOAuthCallbackPage = lazy(() => import('../pages/GoogleOAuthCallbackP
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
 const MyClassesPage = lazy(() => import('../pages/MyClassesPage'))
 const ClassDetailPage = lazy(() => import('../pages/ClassDetailPage'))
+const TeacherClassesPage = lazy(() => import('../pages/TeacherClassesPage'))
+const JoinClassPage = lazy(() => import('../pages/JoinClassPage'))
 const LevelsPage = lazy(() => import('../pages/LevelsPage'))
 const GamePage = lazy(() => import('../pages/GamePage'))
 const TeacherGamesPage = lazy(() => import('../pages/TeacherGamesPage'))
@@ -34,6 +36,14 @@ export default function AppRoutes() {
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/signin" element={<SignInPage />} />
       <Route path="/auth/callback" element={<GoogleOAuthCallbackPage />} />
+      <Route
+        path="/join/:token"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'ADMIN']}>
+            <JoinClassPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/levels" element={<LevelsPage />} />
       <Route path="/game/:id" element={<GamePage />} />
       <Route
@@ -49,6 +59,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
             <TeacherGamesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/teacher/classes"
+        element={
+          <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+            <TeacherClassesPage />
           </ProtectedRoute>
         }
       />

@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { selectAllGuestProgress } from '../features/guest'
 import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../services/api'
-import { Navbar, Footer } from '../components/layout'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 
 /**
  * LevelsPage Component
@@ -33,6 +33,14 @@ export default function LevelsPage() {
   const error = chaptersError?.message || communityError?.message || null
 
   const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN'
+  const levelsNavLinks = isTeacherOrAdmin
+    ? undefined
+    : user?.role === 'STUDENT'
+      ? STUDENT_NAV_LINKS
+      : [
+        ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
+        { label: 'Games', href: '/levels' },
+      ]
 
   if (loading) {
     return (
@@ -40,16 +48,7 @@ export default function LevelsPage() {
         <Navbar
           showLinks
           showSignUp={!isAuthenticated}
-          links={[
-            ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
-            ...(user?.role === 'STUDENT'
-              ? [{ label: 'My Classes', href: '/my-classes' }]
-              : []),
-            { label: 'Games', href: '/levels' },
-            ...(isTeacherOrAdmin
-              ? [{ label: 'Studio', href: '/create-game' }]
-              : []),
-          ]}
+          links={levelsNavLinks}
         />
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
           <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
@@ -66,16 +65,7 @@ export default function LevelsPage() {
       <Navbar
         showLinks
         showSignUp={!isAuthenticated}
-        links={[
-          ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
-          ...(user?.role === 'STUDENT'
-            ? [{ label: 'My Classes', href: '/my-classes' }]
-            : []),
-          { label: 'Games', href: '/levels' },
-          ...(isTeacherOrAdmin
-            ? [{ label: 'Studio', href: '/create-game' }]
-            : []),
-        ]}
+        links={levelsNavLinks}
       />
       <div className="flex-1 p-4 md:p-8">
         <div className="max-w-6xl mx-auto space-y-8">

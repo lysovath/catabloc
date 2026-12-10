@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Navbar, Footer } from '../components/layout'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
 import { useAuth } from '../features/auth'
 import { useGetMeQuery, useGetStudentDashboardQuery, useLogoutMutation } from '../services/api'
@@ -32,6 +32,9 @@ export default function DashboardPage() {
   })
   const currentPlayer = profileData || user
   const isStudent = currentPlayer?.role === 'STUDENT' || currentPlayer?.role === 'ADMIN'
+  const dashboardNavLinks = currentPlayer?.role === 'STUDENT'
+    ? STUDENT_NAV_LINKS
+    : undefined
   const {
     data: dashboard,
     isLoading: isDashboardLoading,
@@ -51,14 +54,7 @@ export default function DashboardPage() {
       <Navbar
         showLinks={true}
         showSignUp={false}
-        links={[
-          { label: 'Dashboard', href: '/dashboard' },
-          { label: 'My Classes', href: '/my-classes' },
-          { label: 'Games', href: '/levels' },
-          ...(currentPlayer?.role === 'TEACHER' || currentPlayer?.role === 'ADMIN'
-            ? [{ label: 'Studio', href: '/create-game' }]
-            : []),
-        ]}
+        links={dashboardNavLinks}
       />
 
       {/* Main Dashboard Content */}

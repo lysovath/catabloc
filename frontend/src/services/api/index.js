@@ -25,6 +25,13 @@ export {
 } from './dashboardApi'
 export {
   classesApi,
+  useGetClassesQuery,
+  useCreateClassMutation,
   useGetClassDetailsQuery,
   useGetClassTasksQuery,
+  useGetClassInvitationsQuery,
+  useCreateClassInvitationMutation,
+  useRevokeClassInvitationMutation,
+  useGetInvitationPreviewQuery,
+  useJoinClassByInvitationMutation,
 } from './classesApi'
