@@ -123,14 +123,14 @@ export default function LevelsPage() {
           <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border-2 border-black rounded-xl shadow-[3px_3px_0px_#000] flex items-center justify-between flex-wrap gap-2 text-xs">
             <div className="flex items-center gap-2 font-mono text-amber-900 dark:text-amber-200">
               <span>
-                <strong>Playing as Guest:</strong> Level completions, stars, and code are saved in this browser.
+                <strong>Playing as Guest:</strong> Level completions, stars, and code are kept for this session only.
               </span>
             </div>
             <Link
               to="/signup"
               className="font-retro text-[11px] font-bold text-brand-blue hover:underline"
             >
-              CREATE FREE ACCOUNT TO SYNC PROGRESS →
+              CREATE FREE ACCOUNT TO SAVE PROGRESS →
             </Link>
           </div>
         )}

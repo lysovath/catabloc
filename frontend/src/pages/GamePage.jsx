@@ -86,7 +86,7 @@ function GameArena({ level, isAuthenticated }) {
   const dispatch = useDispatch()
   const store = useStore()
 
-  // Initial workspace: server-saved code, else (guests) code saved in this browser, else empty
+  // Initial workspace: server-saved code, else (guests) code saved during this session, else empty
   const [workspaceBlocks, setWorkspaceBlocks] = useState(() => {
     const serverSavedCode = level.progress?.savedCode || level.userProgress?.savedCode
     if (Array.isArray(serverSavedCode)) {
@@ -152,7 +152,7 @@ function GameArena({ level, isAuthenticated }) {
     setWorkspaceBlocks((prev) => [...prev, newBlock])
   }
 
-  // Guests: auto-save code to the guest progress slice (persisted to localStorage)
+  // Guests: keep code in the in-memory guest progress slice for this session
   useEffect(() => {
     if (!isAuthenticated) {
       dispatch(guestCodeSaved({ levelId: level.id, savedCode: workspaceBlocks }))

@@ -79,9 +79,6 @@ export function useGameSimulation({
       y: trace.y,
       direction: trace.direction,
     })
-    const goalX = level?.goalConfig?.x ?? (level?.gridWidth ?? 5) - 1
-    const goalY = level?.goalConfig?.y ?? (level?.gridHeight ?? 5) - 1
-    setIsCheering(trace.x === goalX && trace.y === goalY)
 
     if (trace.inventory) {
       setInventory(trace.inventory)
@@ -171,6 +168,7 @@ export function useGameSimulation({
         // Reached end of traces
         if (successData?.isSuccess) {
           setSimulationState('FINISHED')
+          setIsCheering(true)
           setIsSuccessModalOpen(true)
         } else {
           setSimulationState('FINISHED')
@@ -246,7 +244,10 @@ export function useGameSimulation({
           setSimulationState('FAILED')
         } else if (simulationTraces.length <= 2) {
           setSimulationState('FINISHED')
-          if (resultData.isSuccess) setIsSuccessModalOpen(true)
+          if (resultData.isSuccess) {
+            setIsCheering(true)
+            setIsSuccessModalOpen(true)
+          }
         } else {
           setSimulationState('PAUSED')
         }
@@ -290,7 +291,10 @@ export function useGameSimulation({
     if (nextTrace?.event === 'FAILED') return
     if (nextIdx === traces.length - 1) {
       setSimulationState('FINISHED')
-      if (successData?.isSuccess) setIsSuccessModalOpen(true)
+      if (successData?.isSuccess) {
+        setIsCheering(true)
+        setIsSuccessModalOpen(true)
+      }
     }
   }, [simulationState, currentStepIndex, traces, applyTrace, runSimulation, successData])
 
