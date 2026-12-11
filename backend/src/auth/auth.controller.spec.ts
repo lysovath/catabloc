@@ -196,5 +196,47 @@ describe('AuthController & getRefreshCookieOptions', () => {
         }),
       );
     });
+
+    it('forgotPassword should delegate to authService.forgotPassword', async () => {
+      authService.forgotPassword = vi.fn().mockResolvedValue({
+        message:
+          'If an account exists for this email, a 6-digit password reset code has been sent.',
+      });
+
+      const dto = { email: 'test@catabloc.com' };
+      const result = await controller.forgotPassword(dto);
+
+      expect(authService.forgotPassword).toHaveBeenCalledWith(dto);
+      expect(result.message).toContain('password reset code');
+    });
+
+    it('verifyResetCode should delegate to authService.verifyResetCode', async () => {
+      authService.verifyResetCode = vi.fn().mockResolvedValue({
+        message: 'Password reset code verified. You may now set a new password.',
+      });
+
+      const dto = { email: 'test@catabloc.com', code: '482910' };
+      const result = await controller.verifyResetCode(dto);
+
+      expect(authService.verifyResetCode).toHaveBeenCalledWith(dto);
+      expect(result.message).toContain('verified');
+    });
+
+    it('resetPassword should delegate to authService.resetPassword', async () => {
+      authService.resetPassword = vi.fn().mockResolvedValue({
+        message:
+          'Password has been reset successfully. You may now sign in with your new password.',
+      });
+
+      const dto = {
+        email: 'test@catabloc.com',
+        code: '482910',
+        newPassword: 'NewPassword2026',
+      };
+      const result = await controller.resetPassword(dto);
+
+      expect(authService.resetPassword).toHaveBeenCalledWith(dto);
+      expect(result.message).toContain('reset successfully');
+    });
   });
 });

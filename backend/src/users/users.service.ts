@@ -4,7 +4,11 @@ import type { User, Prisma } from '@prisma/client';
 
 export type SanitizedUser = Omit<
   User,
-  'passwordHash' | 'verificationCode' | 'verificationCodeExpiresAt'
+  | 'passwordHash'
+  | 'verificationCode'
+  | 'verificationCodeExpiresAt'
+  | 'passwordResetCode'
+  | 'passwordResetCodeExpiresAt'
 >;
 
 @Injectable()
@@ -105,11 +109,38 @@ export class UsersService {
     });
   }
 
+  async setPasswordResetCode(
+    id: number,
+    codeHash: string,
+    expiresAt: Date,
+  ): Promise<User> {
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        passwordResetCode: codeHash,
+        passwordResetCodeExpiresAt: expiresAt,
+      },
+    });
+  }
+
+  async resetPassword(id: number, passwordHash: string): Promise<User> {
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        passwordHash,
+        passwordResetCode: null,
+        passwordResetCodeExpiresAt: null,
+      },
+    });
+  }
+
   sanitize(user: User): SanitizedUser {
     const {
       passwordHash: _,
       verificationCode: __,
       verificationCodeExpiresAt: ___,
+      passwordResetCode: ____,
+      passwordResetCodeExpiresAt: _____,
       ...safeUser
     } = user;
     return safeUser;

@@ -42,6 +42,8 @@ model User {
   isEmailVerified           Boolean   @default(false)
   verificationCode          String?
   verificationCodeExpiresAt DateTime?
+  passwordResetCode          String?
+  passwordResetCodeExpiresAt DateTime?
   xp                        Int       @default(0)
   streak                    Int       @default(0)
   level                     Int       @default(1)

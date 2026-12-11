@@ -16,6 +16,9 @@ import {
   SignInDto,
   VerifyEmailDto,
   ResendCodeDto,
+  ForgotPasswordDto,
+  VerifyResetCodeDto,
+  ResetPasswordDto,
 } from './dto/index.js';
 
 @Injectable()
@@ -413,6 +416,113 @@ export class AuthService {
     return {
       message:
         'Password updated successfully! You can now sign in with either your password or Google.',
+    };
+  }
+
+  private hashResetCode(code: string): string {
+    return crypto.createHash('sha256').update(code.trim()).digest('hex');
+  }
+
+  private isResetCodeValid(storedHash: string, providedCode: string): boolean {
+    const providedHash = this.hashResetCode(providedCode);
+    const storedBuf = Buffer.from(storedHash, 'utf8');
+    const providedBuf = Buffer.from(providedHash, 'utf8');
+    if (storedBuf.length !== providedBuf.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(storedBuf, providedBuf);
+  }
+
+  private async validatePasswordResetCode(email: string, code: string) {
+    const user = await this.usersService.findByEmail(email);
+    if (
+      !user ||
+      !user.isEmailVerified ||
+      !user.passwordResetCode ||
+      !user.passwordResetCodeExpiresAt
+    ) {
+      throw new BadRequestException('Invalid or expired password reset code');
+    }
+
+    if (new Date() > user.passwordResetCodeExpiresAt) {
+      throw new BadRequestException(
+        'Password reset code has expired. Please request a new code.',
+      );
+    }
+
+    if (!this.isResetCodeValid(user.passwordResetCode, code)) {
+      throw new BadRequestException('Invalid or expired password reset code');
+    }
+
+    return user;
+  }
+
+  /**
+   * Initiates a password reset by sending a 6-digit OTP to verified accounts.
+   * Implements strict anti-enumeration: always returns a generic success message.
+   */
+  async forgotPassword(
+    forgotPasswordDto: ForgotPasswordDto,
+  ): Promise<{ message: string }> {
+    const genericSuccess = {
+      message:
+        'If an account exists for this email, a 6-digit password reset code has been sent.',
+    };
+
+    const user = await this.usersService.findByEmail(forgotPasswordDto.email);
+    if (!user || !user.isEmailVerified) {
+      return genericSuccess;
+    }
+
+    const resetOtp = this.mailService.generateOtp();
+    const codeHash = this.hashResetCode(resetOtp);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.usersService.setPasswordResetCode(user.id, codeHash, expiresAt);
+    await this.mailService.sendPasswordResetOtp(
+      user.email,
+      user.username,
+      resetOtp,
+    );
+
+    return genericSuccess;
+  }
+
+  /**
+   * Validates a 6-digit password reset OTP without consuming it,
+   * allowing multi-step UIs to confirm the code before setting a new password.
+   */
+  async verifyResetCode(
+    verifyResetCodeDto: VerifyResetCodeDto,
+  ): Promise<{ message: string }> {
+    await this.validatePasswordResetCode(
+      verifyResetCodeDto.email,
+      verifyResetCodeDto.code,
+    );
+
+    return {
+      message: 'Password reset code verified. You may now set a new password.',
+    };
+  }
+
+  /**
+   * Validates the 6-digit password reset OTP, updates the user's password hash,
+   * and clears the reset code so it cannot be reused.
+   */
+  async resetPassword(
+    resetPasswordDto: ResetPasswordDto,
+  ): Promise<{ message: string }> {
+    const user = await this.validatePasswordResetCode(
+      resetPasswordDto.email,
+      resetPasswordDto.code,
+    );
+
+    const passwordHash = await bcrypt.hash(resetPasswordDto.newPassword, 10);
+    await this.usersService.resetPassword(user.id, passwordHash);
+
+    return {
+      message:
+        'Password has been reset successfully. You may now sign in with your new password.',
     };
   }
 }
