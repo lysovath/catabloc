@@ -4,6 +4,7 @@ import { PixelCat } from '../features/landing/components/home/PixelSprite'
 import { primaryButton } from '../features/landing/components/home/buttonStyles'
 import puzzleAdventure from '../assets/Puzzle_Adventure.png'
 import member01Avatar from '../assets/team-cats/team-cat-member-01.svg'
+import member02Avatar from '../assets/team-cats/team-cat-member-02.svg'
 import member03Avatar from '../assets/team-cats/team-cat-member-03.svg'
 import member04Avatar from '../assets/team-cats/team-cat-member-04.svg'
 import member05Avatar from '../assets/team-cats/team-cat-member-05.svg'
@@ -49,7 +50,7 @@ const TEAM_MEMBERS = [
     name: 'Se Nita',
     role: 'Backend Developer',
     description: "Placeholder intro: helping power Catabloc's APIs and data services.",
-    avatar: member06Avatar,
+    avatar: member02Avatar,
     accent: 'bg-[#ffe8ee]',
   },
   {
@@ -77,7 +78,7 @@ const TEAM_MEMBERS = [
     name: 'Nob Johnson',
     role: 'Frontend Developer',
     description: 'Placeholder intro: building responsive, interactive experiences for players.',
-    avatar: member05Avatar,
+    avatar: member06Avatar,
     accent: 'bg-[#dcf7f4]',
   },
 ]

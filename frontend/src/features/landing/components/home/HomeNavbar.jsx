@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../../../features/auth'
 import { PixelCat } from './PixelSprite'
 import { keyboardFocus, primaryButton } from './buttonStyles'
@@ -11,7 +11,9 @@ const NAV_LINKS = [
   { label: 'About Us', href: '/about' },
 ]
 
-function NavItem({ link, className, onClick }) {
+function NavItem({ link, className, activeClassName, onClick }) {
+  const { pathname, hash } = useLocation()
+
   if (!link.href) {
     return (
       <span title="Coming soon" className={`cursor-default text-gray-400 ${className}`}>
@@ -22,9 +24,31 @@ function NavItem({ link, className, onClick }) {
 
   if (link.href.startsWith('/') && !link.href.includes('#')) {
     return (
-      <Link to={link.href} onClick={onClick} className={`${keyboardFocus} ${className}`}>
+      <NavLink
+        to={link.href}
+        onClick={onClick}
+        className={({ isActive }) =>
+          `${keyboardFocus} ${className} ${isActive ? activeClassName : ''}`
+        }
+      >
         {link.label}
-      </Link>
+      </NavLink>
+    )
+  }
+
+  if (link.href.startsWith('/')) {
+    const targetHash = `#${link.href.split('#')[1]}`
+    const isActive = pathname === '/' && hash === targetHash
+
+    return (
+      <a
+        href={link.href}
+        onClick={onClick}
+        aria-current={isActive ? 'location' : undefined}
+        className={`${keyboardFocus} ${className} ${isActive ? activeClassName : ''}`}
+      >
+        {link.label}
+      </a>
     )
   }
 
@@ -58,6 +82,7 @@ export default function HomeNavbar() {
               key={link.label}
               link={link}
               className="text-sm font-medium text-gray-800 hover:text-brand-blue"
+              activeClassName="!text-brand-blue font-bold underline decoration-2 underline-offset-8"
             />
           ))}
         </nav>
@@ -110,6 +135,7 @@ export default function HomeNavbar() {
                 link={link}
                 onClick={closeMenu}
                 className="rounded-md px-3 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-100"
+                activeClassName="bg-brand-peach !text-[#7a3b0c] font-bold"
               />
             ))}
           </nav>

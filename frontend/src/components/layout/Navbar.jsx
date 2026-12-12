@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../features/auth'
 import catLogo from '../../assets/catabloc-logo.svg'
 import { DEFAULT_NAV_LINKS, TEACHER_NAV_LINKS } from './navLinks'
@@ -67,6 +67,7 @@ export default function Navbar({
                   key={link.label}
                   link={link}
                   className="text-sm font-medium text-gray-800 hover:text-brand-blue transition-colors duration-200"
+                  activeClassName="!text-brand-blue font-bold underline decoration-2 underline-offset-8"
                 >
                   {link.label}
                 </NavbarLink>
@@ -182,6 +183,7 @@ export default function Navbar({
               link={link}
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 rounded-md text-sm font-medium text-gray-900 hover:text-brand-blue hover:bg-gray-100 transition-colors"
+              activeClassName="bg-brand-peach !text-[#7a3b0c] font-bold"
             >
               {link.label}
             </NavbarLink>
@@ -192,12 +194,34 @@ export default function Navbar({
   )
 }
 
-function NavbarLink({ link, onClick, className, children }) {
+function NavbarLink({ link, onClick, className, activeClassName, children }) {
+  const { pathname, hash } = useLocation()
+
   if (link.href.startsWith('/') && !link.href.includes('#')) {
     return (
-      <Link to={link.href} onClick={onClick} className={className}>
+      <NavLink
+        to={link.href}
+        onClick={onClick}
+        className={({ isActive }) => `${className} ${isActive ? activeClassName : ''}`}
+      >
         {children}
-      </Link>
+      </NavLink>
+    )
+  }
+
+  if (link.href.startsWith('/')) {
+    const targetHash = `#${link.href.split('#')[1]}`
+    const isActive = pathname === '/' && hash === targetHash
+
+    return (
+      <a
+        href={link.href}
+        onClick={onClick}
+        aria-current={isActive ? 'location' : undefined}
+        className={`${className} ${isActive ? activeClassName : ''}`}
+      >
+        {children}
+      </a>
     )
   }
 

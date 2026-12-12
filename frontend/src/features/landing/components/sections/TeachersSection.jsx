@@ -43,8 +43,7 @@ function DashboardPreview() {
 
   return (
     <div
-      id="teacher-dashboard-preview"
-      className="scroll-mt-24 rounded-2xl bg-white p-5 text-black shadow-[8px_8px_0_var(--color-brand-orange)] sm:p-6"
+      className="rounded-2xl bg-white p-5 text-black shadow-[8px_8px_0_var(--color-brand-orange)] sm:p-6"
     >
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-base font-bold">
@@ -117,12 +116,6 @@ export default function TeachersSection() {
             >
               Create a teacher account
             </Link>
-            <a
-              href="#teacher-dashboard-preview"
-              className={`text-sm font-bold underline underline-offset-4 hover:text-brand-orange ${keyboardFocus} focus-visible:outline-white`}
-            >
-              See the assignment builder
-            </a>
           </div>
         </div>
 
