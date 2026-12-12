@@ -4,7 +4,6 @@ import { PixelCat } from '../features/landing/components/home/PixelSprite'
 import { primaryButton } from '../features/landing/components/home/buttonStyles'
 import puzzleAdventure from '../assets/Puzzle_Adventure.png'
 import member01Avatar from '../assets/team-cats/team-cat-member-01.svg'
-import member02Avatar from '../assets/team-cats/team-cat-member-02.svg'
 import member03Avatar from '../assets/team-cats/team-cat-member-03.svg'
 import member04Avatar from '../assets/team-cats/team-cat-member-04.svg'
 import member05Avatar from '../assets/team-cats/team-cat-member-05.svg'
@@ -40,42 +39,42 @@ const FEATURES = [
 // Edit these placeholders when the team's names, roles, and introductions are ready.
 const TEAM_MEMBERS = [
   {
-    name: 'Member 01',
+    name: 'Ngov LysoVath',
     role: 'Backend Developer',
     description: "Placeholder intro: building and maintaining Catabloc's server-side features.",
     avatar: member01Avatar,
     accent: 'bg-[#fff0df]',
   },
   {
-    name: 'Member 02',
+    name: 'Se Nita',
     role: 'Backend Developer',
     description: "Placeholder intro: helping power Catabloc's APIs and data services.",
     avatar: member06Avatar,
     accent: 'bg-[#ffe8ee]',
   },
   {
-    name: 'Member 03',
+    name: 'No Vannydet',
     role: 'UX/UI Designer',
     description: 'Placeholder intro: shaping clear, playful screens and user flows.',
     avatar: member03Avatar,
     accent: 'bg-[#eee8ff]',
   },
   {
-    name: 'Member 04',
+    name: 'Sun Devith',
     role: 'UX/UI Designer',
     description: 'Placeholder intro: making the Catabloc experience intuitive and polished.',
     avatar: member04Avatar,
     accent: 'bg-[#e7efff]',
   },
   {
-    name: 'Member 05',
+    name: 'Oeng Chheangsing',
     role: 'AI Engineer',
     description: 'Placeholder intro: exploring AI features that support learning in Catabloc.',
     avatar: member05Avatar,
     accent: 'bg-[#fff5cb]',
   },
   {
-    name: 'Member 06',
+    name: 'Nob Johnson',
     role: 'Frontend Developer',
     description: 'Placeholder intro: building responsive, interactive experiences for players.',
     avatar: member05Avatar,
@@ -113,7 +112,7 @@ function TeamMemberCard({ member, index }) {
           </p>
         </div>
         <span className="rounded border-2 border-black bg-[#f3f3f3] px-2 py-1 font-retro text-[9px] text-gray-600">
-          PLAYER {index + 1}
+          MEMBER {index + 1}
         </span>
       </div>
       <p className="mt-3 min-h-10 text-sm leading-relaxed text-gray-700">{member.description}</p>
@@ -129,10 +128,6 @@ export default function AboutPage() {
         <section className="bg-pixel-grid">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:px-8 lg:py-24">
             <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-2 rounded-md border border-brand-blue/20 bg-white px-3 py-1.5 text-xs font-bold tracking-wider text-brand-blue shadow-[2px_2px_0_#000]">
-                <span aria-hidden="true" className="h-2 w-2 bg-brand-orange" />
-                ABOUT US
-              </p>
               <h1 className="mt-6 font-retro text-3xl font-bold uppercase leading-tight text-black sm:text-4xl lg:text-5xl">
                 Learning to code should feel like play.
               </h1>

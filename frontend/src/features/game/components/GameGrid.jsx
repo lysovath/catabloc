@@ -1,5 +1,12 @@
 import CatSprite from './CatSprite'
 import WallTile from './WallTile'
+import waterSprite from '../../../assets/game/water.svg'
+import spikeSprite from '../../../assets/game/spike.svg'
+import iceSprite from '../../../assets/game/ice.svg'
+import keySprite from '../../../assets/game/key.svg'
+import coinSprite from '../../../assets/game/coin.svg'
+import floorSprite from '../../../assets/game/floor.svg'
+import pathSprite from '../../../assets/game/path.svg'
 
 /**
  * GameGrid Component
@@ -116,6 +123,11 @@ export default function GameGrid({
                   className={`relative aspect-square w-full flex items-center justify-center border border-black/15 transition-colors ${
                     isEven ? 'bg-[#E5E7EB]' : 'bg-[#D1D5DB]'
                   } ${onCellClick ? 'cursor-pointer hover:ring-2 hover:ring-brand-blue/60 hover:z-20' : ''}`}
+                  style={{
+                    backgroundImage: `url(${isGoal ? pathSprite : floorSprite})`,
+                    backgroundSize: 'cover',
+                    imageRendering: 'pixelated',
+                  }}
                 >
                   {/* Start Point Marker */}
                   {isStart && !isCatHere && (
@@ -147,21 +159,21 @@ export default function GameGrid({
                       )}
 
                       {obstacle.type === 'WATER' && (
-                        <div className="w-full h-full bg-blue-500/90 border-2 border-blue-800 flex flex-col items-center justify-center shadow-inner">
-                          <span className="text-xs sm:text-base select-none animate-pulse">🌊</span>
-                          <span className="font-retro text-[5px] sm:text-[7px] text-white font-bold uppercase drop-shadow">
-                            WATER
-                          </span>
-                        </div>
+                        <img
+                          src={waterSprite}
+                          alt="Water"
+                          draggable={false}
+                          className="w-full h-full object-fill [image-rendering:pixelated]"
+                        />
                       )}
 
                       {obstacle.type === 'SPIKE' && (
-                        <div className="w-full h-full bg-neutral-800 border-2 border-black flex flex-col items-center justify-center">
-                          <span className="text-xs sm:text-base select-none">⚡</span>
-                          <span className="font-retro text-[5px] sm:text-[7px] text-amber-400 font-bold uppercase">
-                            SPIKES
-                          </span>
-                        </div>
+                        <img
+                          src={spikeSprite}
+                          alt="Spike trap"
+                          draggable={false}
+                          className="w-full h-full object-fill [image-rendering:pixelated]"
+                        />
                       )}
 
                       {obstacle.type === 'DOOR' && (
@@ -193,12 +205,12 @@ export default function GameGrid({
                       )}
 
                       {obstacle.type === 'ICE' && (
-                        <div className="w-full h-full bg-sky-200 border-2 border-sky-400 flex flex-col items-center justify-center text-sky-800">
-                          <span className="text-xs sm:text-base select-none">🧊</span>
-                          <span className="font-retro text-[5px] sm:text-[7px] font-bold uppercase">
-                            ICE
-                          </span>
-                        </div>
+                        <img
+                          src={iceSprite}
+                          alt="Ice"
+                          draggable={false}
+                          className="w-full h-full object-fill [image-rendering:pixelated]"
+                        />
                       )}
                     </div>
                   )}
@@ -216,9 +228,12 @@ export default function GameGrid({
                     <div className="absolute inset-0 flex flex-col items-center justify-center z-15">
                       {collectible.type === 'KEY' ? (
                         <div className="flex flex-col items-center animate-bounce">
-                          <span className="text-xs sm:text-base md:text-lg filter drop-shadow-[0_2px_4px_rgba(234,179,8,0.5)]">
-                            🔑
-                          </span>
+                          <img
+                            src={keySprite}
+                            alt="Key"
+                            draggable={false}
+                            className="w-[72%] h-[72%] object-contain [image-rendering:pixelated]"
+                          />
                           {collectible.color && (
                             <span className="font-retro text-[5px] sm:text-[6px] bg-yellow-400 text-black px-1 rounded border border-black font-bold">
                               {collectible.color}
@@ -226,9 +241,12 @@ export default function GameGrid({
                           )}
                         </div>
                       ) : (
-                        <span className="text-xs sm:text-base md:text-xl filter drop-shadow-[0_2px_4px_rgba(234,179,8,0.6)] animate-pulse">
-                          🪙
-                        </span>
+                        <img
+                          src={coinSprite}
+                          alt="Coin"
+                          draggable={false}
+                          className="w-[72%] h-[72%] object-contain [image-rendering:pixelated]"
+                        />
                       )}
                     </div>
                   )}

@@ -50,6 +50,10 @@ function PixelSprite({ rows, label, className = '' }) {
   )
 }
 
+/**
+ * Tiny pixel-art renderer for the mouse: each string is a row, each character a
+ * palette key, "." is transparent. The cat uses the Catabloc logo asset instead.
+ */
 export function PixelCat({ label, className = '' }) {
   return (
     <img
