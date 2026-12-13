@@ -227,3 +227,31 @@ catabloc/
 | [`src/components/game/HintButton.jsx`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/frontend/src/components/game/HintButton.jsx) | **Interactive Socratic Hint UI Component:** <br>• **3-Hint Quota:** Grants 3 hints per attempt, advancing through Tier 1 (Nudge) $\to$ Tier 2 (Concept) $\to$ Tier 3 (Logic Audit), and disables upon exhaustion.<br>• **Anti-Spam Cooldown:** Enforces a 10-second countdown timer between requests.<br>• **Cat Tutor Dialogue Bubble:** Displays the AI clue with a tier badge and dismiss action.<br>• **State Reset Lifecycle:** Automatically resets hints when switching levels or when replaying/resetting after simulation failure. |
 | [`src/components/game/index.js`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/frontend/src/components/game/index.js) | **Game Component Barrel Export:** Exports `HintButton` so it can be cleanly imported alongside `GameGrid`, `GameHUD`, and `BlockWorkspace`. |
 | [`src/pages/GamePage.jsx`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/frontend/src/pages/GamePage.jsx) | **Interactive Arena Page:** Mounts `HintButton` inside the Mission Objectives panel, feeding it the current level data, placed workspace blocks, simulation error messages, and simulation lifecycle states. |
+
+---
+
+## 6. Reliability Incidents, Root Causes & Fixes (Changelog)
+
+This section records real runtime issues discovered during testing and why the backend architecture was updated to address them (appended without replacing earlier sections).
+
+### 6.1 Incident: Hint & Chat Failing with HTTP `500` ("The cat tutor is taking a quick nap!")
+
+- **Observed Error:**
+  - Frontend `HintButton.jsx` displayed `"The cat tutor is taking a quick nap! Try again in a moment."` because `POST /ai/hint` returned `500 Internal Server Error`.
+- **Root Cause:**
+  1. **Single Gemini Model Bottleneck:** `GeminiProvider` only called `gemini-3.1-flash-lite`, which temporarily returned `503 UNAVAILABLE` (*"This model is currently experiencing high demand"*).
+  2. **Expired Fallback Key:** `AiService` automatically failed over to `GroqProvider`, which rejected the request with `401 Invalid API Key` (`expired_api_key`).
+  3. **Unhandled Fallback Exception:** Because `runWithFailover` did not catch an error thrown by the fallback provider, NestJS returned an unhandled `500 Internal Server Error`.
+- **Why & What Was Changed:**
+  1. **Within-Provider Model Fallback ([`gemini.provider.ts`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/backend/src/ai/providers/gemini.provider.ts)):** Replaced the single `modelName` with `modelCandidates` (`['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite']`) inside `generateWithModelFallback()`. If one Gemini flash-lite model hits a `503` spike or `404`, both `generateText` and `generateChat` immediately try the next candidate before triggering Groq failover.
+  2. **Explicit `503` Error Handling ([`ai.service.ts`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/backend/src/ai/ai.service.ts)):** Wrapped the fallback call inside `runWithFailover` so that if both Gemini and Groq fail, the API logs both errors clearly and throws a controlled `ServiceUnavailableException` (HTTP `503`) instead of an unhandled `500`.
+  3. **API Key Maintenance:** Regenerate `GROQ_API_KEY` in `backend/.env` when expired so cross-provider failover remains active.
+
+### 6.2 Incident: `EPERM` Error When Running `npx prisma generate` on Windows
+
+- **Observed Error:**
+  - `EPERM: operation not permitted, rename '...query_engine-windows.dll.node.tmp...' -> '...query_engine-windows.dll.node'` after adding `AiChatMessage` to `schema.prisma`.
+- **Root Cause:**
+  - On Windows, an already-running backend `node.exe` server process (such as `npm run start` or `npm run start:dev` in another terminal) keeps `query_engine-windows.dll.node` open and prevents Prisma from overwriting it.
+- **Resolution:**
+  - Stop all running backend `node.exe` processes first (while keeping the frontend Vite server running if needed), run `npx prisma generate` from `backend/`, and then restart `npm run start:dev`.

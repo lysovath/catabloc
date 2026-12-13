@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/index.js';
 import { GeminiProvider } from './providers/gemini.provider.js';
@@ -133,11 +133,20 @@ export class AiService {
       const fallbackProvider = provider.name === 'gemini' ? this.groqProvider : this.geminiProvider;
       this.logger.log(`Attempting ${actionLabel} fallback to provider [${fallbackProvider.name}]`);
 
-      const raw = await executor(fallbackProvider, options);
-      return {
-        text: this.sanitizeOutput(raw),
-        provider: `${fallbackProvider.name} (fallback)`,
-      };
+      try {
+        const raw = await executor(fallbackProvider, options);
+        return {
+          text: this.sanitizeOutput(raw),
+          provider: `${fallbackProvider.name} (fallback)`,
+        };
+      } catch (fallbackError: any) {
+        this.logger.error(
+          `AI ${actionLabel} fallback failed with provider [${fallbackProvider.name}]: ${fallbackError.message}`,
+        );
+        throw new ServiceUnavailableException(
+          'AI tutor providers are temporarily unavailable. Please try again shortly.',
+        );
+      }
     }
   }
 
