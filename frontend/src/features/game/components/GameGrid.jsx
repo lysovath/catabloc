@@ -19,6 +19,7 @@ export default function GameGrid({
   goalConfig = { x: 4, y: 4 },
   obstacles = [],
   collectibles = [],
+  steppedTiles = [],
   catPosition = { x: 0, y: 0, direction: 'EAST' },
   openedDoors = [],
   collectedItemIds = [],
@@ -30,6 +31,7 @@ export default function GameGrid({
 }) {
   const openedDoorSet = new Set(openedDoors)
   const collectedSet = new Set(collectedItemIds)
+  const steppedTileSet = new Set(steppedTiles)
 
   // Generate grid matrix
   const rows = []
@@ -112,6 +114,8 @@ export default function GameGrid({
               const isGoal = x === goalConfig.x && y === goalConfig.y
               const isStart = x === startConfig.x && y === startConfig.y
               const isCatHere = x === catPosition.x && y === catPosition.y
+              const isStepped =
+                (x === startConfig.x && y === startConfig.y) || steppedTileSet.has(`${x},${y}`)
               const obstacle = obstacleMap.get(`${x},${y}`)
               const collectible = collectibleMap.get(`${x},${y}`)
               const isDoorOpen = obstacle?.type === 'DOOR' && openedDoorSet.has(obstacle.id)
@@ -121,10 +125,17 @@ export default function GameGrid({
                   key={`${x},${y}`}
                   onClick={() => onCellClick?.({ x, y })}
                   className={`relative aspect-square w-full flex items-center justify-center border border-black/15 transition-colors ${
-                    isEven ? 'bg-[#E5E7EB]' : 'bg-[#D1D5DB]'
+                    isStepped && !isGoal
+                      ? 'bg-brand-pink'
+                      : isEven
+                      ? 'bg-[#E5E7EB]'
+                      : 'bg-[#D1D5DB]'
                   } ${onCellClick ? 'cursor-pointer hover:ring-2 hover:ring-brand-blue/60 hover:z-20' : ''}`}
                   style={{
-                    backgroundImage: `url(${isGoal ? pathSprite : floorSprite})`,
+                    backgroundImage:
+                      isStepped && !isGoal
+                        ? 'none'
+                        : `url(${isGoal ? pathSprite : floorSprite})`,
                     backgroundSize: 'cover',
                     imageRendering: 'pixelated',
                   }}

@@ -128,6 +128,10 @@ function GameArena({ level, isAuthenticated }) {
     blocks: workspaceBlocks,
     isAuthenticated,
   })
+  const steppedTiles = traces
+    .slice(1, currentStepIndex + 1)
+    .filter((trace) => ['MOVE_FORWARD', 'JUMP'].includes(trace.action) && trace.event !== 'FAILED')
+    .map((trace) => `${trace.x},${trace.y}`)
 
   // Handle adding a block from toolbox (Click-to-add shortcut)
   const handleAddBlockFromToolbox = (blockType) => {
@@ -224,6 +228,7 @@ function GameArena({ level, isAuthenticated }) {
             obstacles={level.mapLayout?.obstacles || []}
             collectibles={level.mapLayout?.collectibles || []}
             catPosition={catPosition}
+            steppedTiles={steppedTiles}
             openedDoors={openedDoors}
             collectedItemIds={collectedItemIds}
             isJumping={isJumping}
