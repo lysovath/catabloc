@@ -4,6 +4,7 @@ import '../services/api/authApi' // registers the injected endpoints
 import '../services/api/levelsApi'
 import '../services/api/dashboardApi'
 import '../services/api/classesApi'
+import '../services/api/aiApi'
 import { authReducer } from '../features/auth'
 import { guestProgressReducer } from '../features/guest'
 import { listenerMiddleware } from './listeners'
