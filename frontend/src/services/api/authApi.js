@@ -35,6 +35,33 @@ export const authApi = baseApi.injectEndpoints({
       transformErrorResponse: (res) => toApiError(res, 'Failed to resend code'),
     }),
 
+    forgotPassword: builder.mutation({
+      query: (email) => ({
+        url: '/auth/forgot-password',
+        method: 'POST',
+        body: { email },
+      }),
+      transformErrorResponse: (res) => toApiError(res, 'Failed to request a password reset'),
+    }),
+
+    verifyResetCode: builder.mutation({
+      query: ({ email, code }) => ({
+        url: '/auth/verify-reset-code',
+        method: 'POST',
+        body: { email, code: String(code).trim() },
+      }),
+      transformErrorResponse: (res) => toApiError(res, 'Code verification failed'),
+    }),
+
+    resetPassword: builder.mutation({
+      query: ({ email, code, newPassword }) => ({
+        url: '/auth/reset-password',
+        method: 'POST',
+        body: { email, code: String(code).trim(), newPassword },
+      }),
+      transformErrorResponse: (res) => toApiError(res, 'Password reset failed'),
+    }),
+
     login: builder.mutation({
       query: ({ email, password }) => ({
         url: '/auth/signin',
@@ -68,6 +95,9 @@ export const {
   useSignupMutation,
   useVerifyEmailMutation,
   useResendCodeMutation,
+  useForgotPasswordMutation,
+  useVerifyResetCodeMutation,
+  useResetPasswordMutation,
   useLoginMutation,
   useLogoutMutation,
   useGetMeQuery,

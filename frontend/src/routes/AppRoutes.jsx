@@ -6,6 +6,7 @@ const LandingPage = lazy(() => import('../pages/LandingPage'))
 const AboutPage = lazy(() => import('../pages/AboutPage'))
 const SignUpPage = lazy(() => import('../pages/SignUpPage'))
 const SignInPage = lazy(() => import('../pages/SignInPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'))
 const GoogleOAuthCallbackPage = lazy(() => import('../pages/GoogleOAuthCallbackPage'))
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
 const MyClassesPage = lazy(() => import('../pages/MyClassesPage'))
@@ -35,6 +36,7 @@ export default function AppRoutes() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/signin" element={<SignInPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/auth/callback" element={<GoogleOAuthCallbackPage />} />
       <Route
         path="/join/:token"
