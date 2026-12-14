@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useDispatch, useStore } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { guestCodeSaved, guestLevelCompleted, selectGuestProgress } from '../features/guest'
-import { useGetLevelQuery } from '../api'
+import { useGetLevelQuery } from '../services/api'
 import {
   GameHUD,
   GameGrid,
@@ -12,8 +12,8 @@ import {
   LevelSuccessModal,
   HintButton,
   createBlockId,
-} from '../components/game'
-import { useGameSimulation } from '../hooks/useGameSimulation'
+} from '../features/game/components'
+import { useGameSimulation } from '../features/game/useGameSimulation'
 
 function ensureBlockIds(blocks) {
   if (!Array.isArray(blocks)) return []
@@ -86,7 +86,7 @@ function GameArena({ level, isAuthenticated }) {
   const dispatch = useDispatch()
   const store = useStore()
 
-  // Initial workspace: server-saved code, else (guests) code saved in this browser, else empty
+  // Initial workspace: server-saved code, else (guests) code saved during this session, else empty
   const [workspaceBlocks, setWorkspaceBlocks] = useState(() => {
     const serverSavedCode = level.progress?.savedCode || level.userProgress?.savedCode
     if (Array.isArray(serverSavedCode)) {
@@ -115,6 +115,7 @@ function GameArena({ level, isAuthenticated }) {
     errorMessage,
     successData,
     isSuccessModalOpen,
+    isExecuting,
     setIsSuccessModalOpen,
     runSimulation,
     pause,
@@ -127,6 +128,10 @@ function GameArena({ level, isAuthenticated }) {
     blocks: workspaceBlocks,
     isAuthenticated,
   })
+  const steppedTiles = traces
+    .slice(1, currentStepIndex + 1)
+    .filter((trace) => ['MOVE_FORWARD', 'JUMP'].includes(trace.action) && trace.event !== 'FAILED')
+    .map((trace) => `${trace.x},${trace.y}`)
 
   // Handle adding a block from toolbox (Click-to-add shortcut)
   const handleAddBlockFromToolbox = (blockType) => {
@@ -151,7 +156,7 @@ function GameArena({ level, isAuthenticated }) {
     setWorkspaceBlocks((prev) => [...prev, newBlock])
   }
 
-  // Guests: auto-save code to the guest progress slice (persisted to localStorage)
+  // Guests: keep code in the in-memory guest progress slice for this session
   useEffect(() => {
     if (!isAuthenticated) {
       dispatch(guestCodeSaved({ levelId: level.id, savedCode: workspaceBlocks }))
@@ -188,6 +193,7 @@ function GameArena({ level, isAuthenticated }) {
         onStep={stepForward}
         onReset={resetToStart}
         onChangeSpeed={setSpeed}
+        disabled={isExecuting}
       />
 
       {/* Failure Notification Toast */}
@@ -222,6 +228,7 @@ function GameArena({ level, isAuthenticated }) {
             obstacles={level.mapLayout?.obstacles || []}
             collectibles={level.mapLayout?.collectibles || []}
             catPosition={catPosition}
+            steppedTiles={steppedTiles}
             openedDoors={openedDoors}
             collectedItemIds={collectedItemIds}
             isJumping={isJumping}
@@ -255,6 +262,7 @@ function GameArena({ level, isAuthenticated }) {
             {/* AI Socratic Hint Button with 10s cooldown */}
             <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
               <HintButton
+                key={level.id}
                 level={level}
                 workspaceBlocks={workspaceBlocks}
                 lastError={errorMessage}

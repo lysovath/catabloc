@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { useAuth } from '../features/auth'
 import { selectAllGuestProgress } from '../features/guest'
-import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../api'
+import { useGetChaptersQuery, useGetCommunityLevelsQuery } from '../services/api'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 
 /**
  * LevelsPage Component
@@ -32,21 +33,42 @@ export default function LevelsPage() {
   const error = chaptersError?.message || communityError?.message || null
 
   const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN'
+  const levelsNavLinks = isTeacherOrAdmin
+    ? undefined
+    : user?.role === 'STUDENT'
+      ? STUDENT_NAV_LINKS
+      : [
+        ...(isAuthenticated ? [{ label: 'Dashboard', href: '/dashboard' }] : []),
+        { label: 'Games', href: '/levels' },
+      ]
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#0D0D0D] flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
-        <h2 className="font-retro text-base font-bold text-black dark:text-white">
-          LOADING ARENAS & LEVELS...
-        </h2>
+      <div className="min-h-screen bg-[#F9FAFB] dark:bg-[#0D0D0D] flex flex-col select-none">
+        <Navbar
+          showLinks
+          showSignUp={!isAuthenticated}
+          links={levelsNavLinks}
+        />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-16 h-16 border-4 border-black border-t-brand-blue rounded-full animate-spin mb-4" />
+          <h2 className="font-retro text-base font-bold text-black dark:text-white">
+            LOADING ARENAS & LEVELS...
+          </h2>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] dark:bg-black text-black dark:text-white p-4 md:p-8 select-none">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-[#F9FAFB] dark:bg-black text-black dark:text-white flex flex-col select-none">
+      <Navbar
+        showLinks
+        showSignUp={!isAuthenticated}
+        links={levelsNavLinks}
+      />
+      <div className="flex-1 p-4 md:p-8">
+        <div className="max-w-6xl mx-auto space-y-8">
         {/* Header Bar */}
         <div className="flex items-center justify-between flex-wrap gap-4 border-b-3 border-black pb-4">
           <div>
@@ -101,14 +123,14 @@ export default function LevelsPage() {
           <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border-2 border-black rounded-xl shadow-[3px_3px_0px_#000] flex items-center justify-between flex-wrap gap-2 text-xs">
             <div className="flex items-center gap-2 font-mono text-amber-900 dark:text-amber-200">
               <span>
-                <strong>Playing as Guest:</strong> Level completions, stars, and code are saved in this browser.
+                <strong>Playing as Guest:</strong> Level completions, stars, and code are kept for this session only.
               </span>
             </div>
             <Link
               to="/signup"
               className="font-retro text-[11px] font-bold text-brand-blue hover:underline"
             >
-              CREATE FREE ACCOUNT TO SYNC PROGRESS →
+              CREATE FREE ACCOUNT TO SAVE PROGRESS →
             </Link>
           </div>
         )}
@@ -394,5 +416,7 @@ export default function LevelsPage() {
         </div>
       </div>
     </div>
+    <Footer />
+  </div>
   )
 }

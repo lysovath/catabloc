@@ -63,7 +63,12 @@ export interface GoogleOAuthRouterOptions {
   onError?: (
     req: Request,
     res: Response,
-    error: { code: string; message: string; statusCode: number },
+    error: {
+      code: string;
+      message: string;
+      statusCode: number;
+      email?: string;
+    },
   ) => Promise<void> | void;
 }
 
@@ -136,6 +141,8 @@ export function createGoogleOAuthRouter(
    * Validates state, exchanges auth code for tokens, and fetches the verified user profile.
    */
   const handleCallback = async (req: Request, res: Response): Promise<void> => {
+    let fetchedEmail: string | undefined;
+
     // Helper to safely clear the one-time state cookie
     const clearStateCookie = () => {
       res.clearCookie(OAUTH_COOKIE_NAME, {
@@ -149,13 +156,14 @@ export function createGoogleOAuthRouter(
       code: string,
       message: string,
       statusCode: number,
+      email?: string,
     ) => {
       clearStateCookie();
       if (options.onError) {
-        await options.onError(req, res, { code, message, statusCode });
+        await options.onError(req, res, { code, message, statusCode, email });
         return;
       }
-      res.status(statusCode).json({ error: code, message });
+      res.status(statusCode).json({ error: code, message, email });
     };
 
     try {
@@ -231,6 +239,7 @@ export function createGoogleOAuthRouter(
 
       // Fetch OpenID Connect user profile
       const profile = await service.fetchUserProfile(tokens.access_token);
+      fetchedEmail = profile.email;
 
       // Security Safeguard: Verify email address ownership with Google
       if (!profile.isEmailVerified) {
@@ -238,6 +247,7 @@ export function createGoogleOAuthRouter(
           'unverified_email',
           'The Google account email is not verified.',
           403,
+          profile.email,
         );
         return;
       }
@@ -270,13 +280,24 @@ export function createGoogleOAuthRouter(
         returnTo: storedPayload.returnTo,
       });
     } catch (err) {
-      const statusCode = err instanceof GoogleOAuthError ? err.statusCode : 500;
+      const statusCode =
+        err instanceof GoogleOAuthError
+          ? err.statusCode
+          : typeof (err as any)?.getStatus === 'function'
+            ? (err as any).getStatus()
+            : typeof (err as any)?.status === 'number'
+              ? (err as any).status
+              : 500;
       const message =
         err instanceof Error ? err.message : 'An unexpected OAuth error occurred';
       const code =
-        err instanceof GoogleOAuthError ? err.code : 'oauth_internal_error';
+        err instanceof GoogleOAuthError
+          ? err.code
+          : statusCode === 403
+            ? 'unverified_local_account'
+            : (err as any)?.response?.error || 'oauth_internal_error';
 
-      await respondWithError(code, message, statusCode);
+      await respondWithError(code, message, statusCode, fetchedEmail);
     }
   };
 

@@ -8,7 +8,7 @@ import {
   OtpInput,
   GoogleOAuthButton,
 } from '../components/ui'
-import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../api'
+import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../services/api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**

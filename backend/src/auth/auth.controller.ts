@@ -27,6 +27,10 @@ import {
   SignInResponseDto,
   MessageResponseDto,
   UserProfileDto,
+  SetPasswordDto,
+  ForgotPasswordDto,
+  VerifyResetCodeDto,
+  ResetPasswordDto,
 } from './dto/index.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -259,5 +263,96 @@ export class AuthController {
   })
   getMe(@CurrentUser() user: SanitizedUser): SanitizedUser {
     return user;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('set-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Set or update local password for authenticated account',
+    description:
+      'Allows users (including those registered via Google) to establish or change a password to enable both Google and password logins for the exact same account.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password set successfully.',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized.',
+  })
+  async setPassword(
+    @CurrentUser() user: SanitizedUser,
+    @Body() setPasswordDto: SetPasswordDto,
+  ): Promise<MessageResponseDto> {
+    return this.authService.setPassword(user.id, setPasswordDto.password);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Request a 6-digit password reset code',
+    description:
+      'Generates and emails a 6-digit numeric OTP valid for 15 minutes if a verified account exists for the given email. Always returns a generic success message to prevent account enumeration.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset request processed.',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed (e.g. invalid email address).',
+  })
+  async forgotPassword(
+    @Body() forgotPasswordDto: ForgotPasswordDto,
+  ): Promise<MessageResponseDto> {
+    return this.authService.forgotPassword(forgotPasswordDto);
+  }
+
+  @Post('verify-reset-code')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Verify 6-digit password reset OTP',
+    description:
+      'Validates that the 6-digit password reset code is valid and not expired without consuming it, allowing multi-step password reset UIs.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset code is valid.',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid or expired password reset code.',
+  })
+  async verifyResetCode(
+    @Body() verifyResetCodeDto: VerifyResetCodeDto,
+  ): Promise<MessageResponseDto> {
+    return this.authService.verifyResetCode(verifyResetCodeDto);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Reset account password using 6-digit OTP',
+    description:
+      'Validates the 6-digit password reset code, updates the account password, and invalidates the reset code.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset successfully.',
+    type: MessageResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid/expired reset code or weak password.',
+  })
+  async resetPassword(
+    @Body() resetPasswordDto: ResetPasswordDto,
+  ): Promise<MessageResponseDto> {
+    return this.authService.resetPassword(resetPasswordDto);
   }
 }

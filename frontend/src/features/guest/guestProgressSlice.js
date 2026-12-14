@@ -1,34 +1,13 @@
 import { createSlice } from '@reduxjs/toolkit'
 
-export const GUEST_PROGRESS_KEY = 'catabloc_guest_progress'
-
-/**
- * Guest (not signed in) progress.
- * Shape is unchanged from the old utils/guestProgress.js so existing saved data keeps working:
- * { [levelId]: { status, stars, bestBlockCount, savedCode, updatedAt } }
- * Persisted to localStorage by the listener middleware in app/store.js.
- */
-export function loadGuestProgress() {
-  try {
-    const raw = localStorage.getItem(GUEST_PROGRESS_KEY)
-    if (!raw) return {}
-    return JSON.parse(raw) || {}
-  } catch (err) {
-    console.error('Failed to read guest progress from localStorage:', err)
-    return {}
-  }
-}
-
-export function persistGuestProgress(byLevel) {
-  try {
-    localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(byLevel))
-  } catch (err) {
-    console.error('Failed to save guest progress to localStorage:', err)
-  }
+try {
+  localStorage.removeItem('catabloc_guest_progress')
+} catch (err) {
+  console.error('Failed to remove legacy guest progress from localStorage:', err)
 }
 
 const initialState = {
-  byLevel: loadGuestProgress(),
+  byLevel: {},
 }
 
 // Clone the code so Immer never freezes the live workspace array held in React state

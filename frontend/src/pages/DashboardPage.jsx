@@ -1,9 +1,25 @@
 import { useNavigate } from 'react-router-dom'
-import { Navbar, Footer } from '../components/layout'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
 import { useAuth } from '../features/auth'
-import { useGetMeQuery, useLogoutMutation } from '../api'
+import { useGetMeQuery, useGetStudentDashboardQuery, useLogoutMutation } from '../services/api'
 import catSilhouette from '../assets/cat-silhouette.png'
+
+function formatDueDate(value) {
+  if (!value) return 'No deadline'
+  return new Date(value).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function getTaskStatusStyle(status) {
+  if (status === 'COMPLETED') return 'bg-emerald-100 text-emerald-800 border-emerald-700'
+  if (status === 'OVERDUE') return 'bg-red-100 text-red-800 border-red-700'
+  if (status === 'IN_PROGRESS') return 'bg-yellow-100 text-yellow-900 border-yellow-700'
+  return 'bg-gray-100 text-gray-700 border-gray-500'
+}
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -14,13 +30,23 @@ export default function DashboardPage() {
   const { data: profileData } = useGetMeQuery(undefined, {
     refetchOnMountOrArgChange: true,
   })
+  const currentPlayer = profileData || user
+  const isStudent = currentPlayer?.role === 'STUDENT' || currentPlayer?.role === 'ADMIN'
+  const dashboardNavLinks = currentPlayer?.role === 'STUDENT'
+    ? STUDENT_NAV_LINKS
+    : undefined
+  const {
+    data: dashboard,
+    isLoading: isDashboardLoading,
+    error: dashboardError,
+  } = useGetStudentDashboardQuery(undefined, {
+    skip: !user || !isStudent,
+  })
 
   const handleLogout = async () => {
     await logout()
     navigate('/signin')
   }
-
-  const currentPlayer = profileData || user
 
   return (
     <div className="min-h-screen bg-white text-black font-sans flex flex-col justify-between relative overflow-hidden selection:bg-brand-blue selection:text-white">
@@ -28,14 +54,7 @@ export default function DashboardPage() {
       <Navbar
         showLinks={true}
         showSignUp={false}
-        links={[
-          { label: 'Dashboard', href: '/dashboard' },
-          { label: 'Levels', href: '/levels' },
-          ...(currentPlayer?.role === 'TEACHER' || currentPlayer?.role === 'ADMIN'
-            ? [{ label: 'Studio', href: '/create-game' }]
-            : []),
-          { label: 'Leaderboard', href: '#leaderboard' },
-        ]}
+        links={dashboardNavLinks}
       />
 
       {/* Main Dashboard Content */}
@@ -131,77 +150,134 @@ export default function DashboardPage() {
           {/* Card 3: Security & Session Status (Disabled) */}
         </div>
 
-        {/* Quests Teaser Section */}
-        <div className="bg-white border-2 border-black rounded-xl p-6 sm:p-8 shadow-[6px_6px_0px_#000]">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-gray-100 pb-4 mb-6">
-            <div>
-              <h3 className="font-retro text-base sm:text-lg font-bold uppercase tracking-wider text-black">
-                ACTIVE QUESTS
-              </h3>
-              <p className="text-xs text-gray-600 mt-1 font-sans">
-                Protected mission logs loaded exclusively for authenticated students.
-              </p>
-            </div>
-            {/* <span className="font-retro text-xs bg-brand-blue text-white border-2 border-black px-3 py-1 rounded shadow-[2px_2px_0px_#000]">
-              CHAPTER 1: THE BASICS
-            </span> */}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-            {/* <div
-              onClick={() => navigate('/game/1')}
-              className="bg-white hover:bg-gray-50 border-2 border-black p-4 rounded-lg flex items-center justify-between cursor-pointer shadow-[3px_3px_0px_#000] hover:shadow-[5px_5px_0px_#000] hover:-translate-y-0.5 transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <div>
-                  <h4 className="font-retro text-xs font-bold text-black uppercase">
-                    Stage 1: First Steps
-                  </h4>
-                  <p className="text-[11px] text-gray-600">Complete the initial block syntax puzzle</p>
-                </div>
-              </div>
-              <span className="font-retro text-xs text-white border-2 border-black bg-emerald-600 px-3 py-1 rounded shadow-[2px_2px_0px_#000]">
-                PLAY
-              </span>
-            </div> */}
-
-            <div
-              onClick={() => navigate('/levels')}
-              className="bg-white hover:bg-gray-50 border-2 border-black p-4 rounded-lg flex items-center justify-between cursor-pointer shadow-[3px_3px_0px_#000] hover:shadow-[5px_5px_0px_#000] hover:-translate-y-0.5 transition-all"
-            >
-              <div className="flex items-center gap-3">
-                <div>
-                  <h4 className="font-retro text-xs font-bold text-black uppercase">
-                    Campaign Levels
-                  </h4>
-                  <p className="text-[11px] text-gray-600">View all campaign chapters and arenas</p>
-                </div>
-              </div>
-              <span className="font-retro text-xs text-black border-2 border-black bg-yellow-400 px-3 py-1 rounded font-bold shadow-[2px_2px_0px_#000]">
-                VIEW ALL
-              </span>
-            </div>
-
-            {(currentPlayer?.role === 'TEACHER' || currentPlayer?.role === 'ADMIN') && (
-              <div
-                onClick={() => navigate('/create-game')}
-                className="bg-white hover:bg-gray-50 border-2 border-black p-4 rounded-lg flex items-center justify-between cursor-pointer shadow-[3px_3px_0px_#000] hover:shadow-[5px_5px_0px_#000] hover:-translate-y-0.5 transition-all md:col-span-2 lg:col-span-1"
-              >
-                <div className="flex items-center gap-3">
-                  <div>
-                    <h4 className="font-retro text-xs font-bold text-brand-blue uppercase">
-                      Teacher Game Studio
-                    </h4>
-                    <p className="text-[11px] text-gray-600">Create, edit, and publish custom puzzles</p>
-                  </div>
-                </div>
-                <span className="font-retro text-xs text-white border-2 border-black bg-brand-blue px-3 py-1 rounded font-bold shadow-[2px_2px_0px_#000]">
-                  STUDIO
-                </span>
+        {isStudent && (
+          <section className="space-y-6">
+            {isDashboardLoading && (
+              <div className="bg-white border-2 border-black rounded-xl p-8 shadow-[6px_6px_0px_#000] text-center">
+                <div className="w-10 h-10 mx-auto border-4 border-black border-t-brand-blue rounded-full animate-spin mb-3" />
+                <p className="font-retro text-xs font-bold uppercase">Loading class missions...</p>
               </div>
             )}
+
+            {dashboardError && (
+              <div className="bg-red-50 border-2 border-red-600 rounded-xl p-4 text-red-800 text-xs font-bold">
+                {dashboardError.message}
+              </div>
+            )}
+
+            {!isDashboardLoading && !dashboardError && dashboard && (
+              <>
+                <div className="bg-white border-2 border-black rounded-xl p-6 shadow-[6px_6px_0px_#000]">
+                  <div className="flex items-end justify-between gap-4 border-b-2 border-gray-100 pb-4 mb-5">
+                    <div>
+                      <h3 className="font-retro text-base sm:text-lg font-bold uppercase tracking-wider">
+                        Upcoming Tasks
+                      </h3>
+                      <p className="text-xs text-gray-600 mt-1">Incomplete assignments with the nearest deadlines.</p>
+                    </div>
+                    <span className="font-retro text-xs font-bold bg-yellow-300 border-2 border-black px-3 py-1 rounded">
+                      {dashboard.upcomingTasks?.length ?? 0} ACTIVE
+                    </span>
+                  </div>
+
+                  {dashboard.upcomingTasks?.length ? (
+                    <div className="space-y-3">
+                      {dashboard.upcomingTasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className="border-2 border-black rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[3px_3px_0px_#000]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-retro text-xs sm:text-sm font-bold truncate">{task.title}</h4>
+                              <span className={`text-[9px] font-retro font-bold border px-2 py-0.5 rounded ${getTaskStatusStyle(task.status)}`}>
+                                {task.status.replace('_', ' ')}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-600 mt-1">
+                              {task.className} · Due {formatDueDate(task.dueDate)}
+                            </p>
+                            <div className="mt-3">
+                              <div className="flex justify-between text-[9px] font-retro font-bold mb-1">
+                                <span>{task.completedLevels}/{task.totalLevels} LEVELS</span>
+                                <span>{task.completionPercentage}%</span>
+                              </div>
+                              <div className="w-full h-2.5 bg-gray-200 border-2 border-black rounded overflow-hidden">
+                                <div
+                                  className="h-full bg-yellow-400 transition-all"
+                                  style={{ width: `${task.completionPercentage}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigate('/levels')}
+                            className="font-retro text-[10px] font-bold text-white bg-brand-blue border-2 border-black px-4 py-2 rounded shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none whitespace-nowrap"
+                          >
+                            OPEN LEVELS
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg">
+                      <p className="font-retro text-sm font-bold">NO UPCOMING TASKS</p>
+                      <p className="text-xs text-gray-600 mt-2">You are all caught up.</p>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  onClick={() => navigate('/levels')}
+                  className="bg-white hover:bg-gray-50 border-2 border-black p-4 rounded-xl flex items-center justify-between cursor-pointer shadow-[4px_4px_0px_#000] transition-all"
+                >
+                  <div>
+                    <h4 className="font-retro text-xs font-bold uppercase">Campaign Levels</h4>
+                    <p className="text-[11px] text-gray-600 mt-1">Practice campaign and community arenas.</p>
+                  </div>
+                  <span className="font-retro text-xs text-black border-2 border-black bg-yellow-400 px-3 py-1 rounded font-bold">
+                    VIEW ALL
+                  </span>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {!isStudent && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => navigate('/levels')}
+              className="bg-white hover:bg-gray-50 border-2 border-black p-5 rounded-xl text-left flex items-center justify-between shadow-[4px_4px_0px_#000]"
+            >
+              <div>
+                <h4 className="font-retro text-xs font-bold text-black uppercase">Campaign Levels</h4>
+                <p className="text-[11px] text-gray-600 mt-1">View campaign chapters and arenas</p>
+              </div>
+              <span className="font-retro text-xs text-black border-2 border-black bg-yellow-400 px-3 py-1 rounded font-bold">
+                VIEW ALL
+              </span>
+            </button>
+
+            {(currentPlayer?.role === 'TEACHER' || currentPlayer?.role === 'ADMIN') && (
+              <button
+                type="button"
+                onClick={() => navigate('/create-game')}
+                className="bg-white hover:bg-gray-50 border-2 border-black p-5 rounded-xl text-left flex items-center justify-between shadow-[4px_4px_0px_#000]"
+              >
+                <div>
+                  <h4 className="font-retro text-xs font-bold text-brand-blue uppercase">Teacher Game Studio</h4>
+                  <p className="text-[11px] text-gray-600 mt-1">Create, edit, and publish custom puzzles</p>
+                </div>
+                <span className="font-retro text-xs text-white border-2 border-black bg-brand-blue px-3 py-1 rounded font-bold">
+                  STUDIO
+                </span>
+              </button>
+            )}
           </div>
-        </div>
+        )}
 
         {/* Action Bar with Retro 3D Logout Button */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t-2 border-black">

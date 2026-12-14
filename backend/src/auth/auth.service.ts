@@ -16,6 +16,9 @@ import {
   SignInDto,
   VerifyEmailDto,
   ResendCodeDto,
+  ForgotPasswordDto,
+  VerifyResetCodeDto,
+  ResetPasswordDto,
 } from './dto/index.js';
 
 @Injectable()
@@ -299,9 +302,12 @@ export class AuthService {
   }
 
   /**
-   * Completes Google OAuth login or onboarding.
-   * If existing: logs in and preserves existing role (never overwrites from query).
-   * If new: assigns role requested during initiation (defaulting to STUDENT).
+   * Completes Google OAuth login, onboarding, and secure account linking.
+   * - If existing user by googleId: logs in directly, preserving existing role.
+   * - If existing user by email:
+   *   - If existing local account is UNVERIFIED: strictly REJECTS auto-linking to prevent account takeover.
+   *   - If existing local account is VERIFIED: safely links the Google account and logs in.
+   * - If completely new user: registers account with Google-verified status and requested role.
    */
   async handleGoogleUser(params: {
     googleProfile: {
@@ -321,32 +327,65 @@ export class AuthService {
     const { googleProfile, requestedRole } = params;
     const email = googleProfile.email.toLowerCase().trim();
 
-    let user = await this.usersService.findByEmail(email);
+    if (!googleProfile.isEmailVerified) {
+      throw new ForbiddenException(
+        'The Google account email is not verified.',
+      );
+    }
+
+    let user = await this.usersService.findByGoogleId(googleProfile.id);
     let isNewUser = false;
 
     if (!user) {
-      isNewUser = true;
-      const role =
-        requestedRole && (requestedRole === Role.TEACHER || requestedRole === Role.STUDENT)
-          ? requestedRole
-          : Role.STUDENT;
+      const existingByEmail = await this.usersService.findByEmail(email);
 
-      const username = await this.resolveUniqueUsername(
-        googleProfile.name,
-        email,
-      );
+      if (existingByEmail) {
+        // Account Linking Security Rule:
+        // Never auto-link an unverified local account to a Google login.
+        if (!existingByEmail.isEmailVerified) {
+          throw new ForbiddenException(
+            'An unverified account with this email already exists. Please verify your email before linking your Google account.',
+          );
+        }
 
-      // Generate a strong random password hash for OAuth accounts
-      const randomPassword = crypto.randomBytes(32).toString('hex');
-      const passwordHash = await bcrypt.hash(randomPassword, 10);
+        // Account is already linked to a different Google account
+        if (existingByEmail.googleId && existingByEmail.googleId !== googleProfile.id) {
+          throw new ConflictException(
+            'This account is already linked to a different Google account.',
+          );
+        }
 
-      user = await this.usersService.create({
-        email,
-        username,
-        passwordHash,
-        role,
-        isEmailVerified: googleProfile.isEmailVerified,
-      });
+        // Safe Account Linking: verified local account linked to Google account
+        user = await this.usersService.linkGoogleAccount(
+          existingByEmail.id,
+          googleProfile.id,
+        );
+      } else {
+        // Completely new user onboarding via Google
+        isNewUser = true;
+        const role =
+          requestedRole && (requestedRole === Role.TEACHER || requestedRole === Role.STUDENT)
+            ? requestedRole
+            : Role.STUDENT;
+
+        const username = await this.resolveUniqueUsername(
+          googleProfile.name,
+          email,
+        );
+
+        // Generate a strong random password hash for OAuth accounts
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(randomPassword, 10);
+
+        user = await this.usersService.create({
+          email,
+          username,
+          passwordHash,
+          googleId: googleProfile.id,
+          role,
+          isEmailVerified: true,
+        });
+      }
     }
 
     const { accessToken, refreshToken } = await this.generateTokens(user);
@@ -356,6 +395,134 @@ export class AuthService {
       accessToken,
       refreshToken,
       isNewUser,
+    };
+  }
+
+  /**
+   * Sets or updates password for an authenticated account (e.g. Google-authenticated users).
+   */
+  async setPassword(
+    userId: number,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.usersService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('User account no longer exists');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.usersService.setPassword(userId, passwordHash);
+
+    return {
+      message:
+        'Password updated successfully! You can now sign in with either your password or Google.',
+    };
+  }
+
+  private hashResetCode(code: string): string {
+    return crypto.createHash('sha256').update(code.trim()).digest('hex');
+  }
+
+  private isResetCodeValid(storedHash: string, providedCode: string): boolean {
+    const providedHash = this.hashResetCode(providedCode);
+    const storedBuf = Buffer.from(storedHash, 'utf8');
+    const providedBuf = Buffer.from(providedHash, 'utf8');
+    if (storedBuf.length !== providedBuf.length) {
+      return false;
+    }
+    return crypto.timingSafeEqual(storedBuf, providedBuf);
+  }
+
+  private async validatePasswordResetCode(email: string, code: string) {
+    const user = await this.usersService.findByEmail(email);
+    if (
+      !user ||
+      !user.isEmailVerified ||
+      !user.passwordResetCode ||
+      !user.passwordResetCodeExpiresAt
+    ) {
+      throw new BadRequestException('Invalid or expired password reset code');
+    }
+
+    if (new Date() > user.passwordResetCodeExpiresAt) {
+      throw new BadRequestException(
+        'Password reset code has expired. Please request a new code.',
+      );
+    }
+
+    if (!this.isResetCodeValid(user.passwordResetCode, code)) {
+      throw new BadRequestException('Invalid or expired password reset code');
+    }
+
+    return user;
+  }
+
+  /**
+   * Initiates a password reset by sending a 6-digit OTP to verified accounts.
+   * Implements strict anti-enumeration: always returns a generic success message.
+   */
+  async forgotPassword(
+    forgotPasswordDto: ForgotPasswordDto,
+  ): Promise<{ message: string }> {
+    const genericSuccess = {
+      message:
+        'If an account exists for this email, a 6-digit password reset code has been sent.',
+    };
+
+    const user = await this.usersService.findByEmail(forgotPasswordDto.email);
+    if (!user || !user.isEmailVerified) {
+      return genericSuccess;
+    }
+
+    const resetOtp = this.mailService.generateOtp();
+    const codeHash = this.hashResetCode(resetOtp);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.usersService.setPasswordResetCode(user.id, codeHash, expiresAt);
+    await this.mailService.sendPasswordResetOtp(
+      user.email,
+      user.username,
+      resetOtp,
+    );
+
+    return genericSuccess;
+  }
+
+  /**
+   * Validates a 6-digit password reset OTP without consuming it,
+   * allowing multi-step UIs to confirm the code before setting a new password.
+   */
+  async verifyResetCode(
+    verifyResetCodeDto: VerifyResetCodeDto,
+  ): Promise<{ message: string }> {
+    await this.validatePasswordResetCode(
+      verifyResetCodeDto.email,
+      verifyResetCodeDto.code,
+    );
+
+    return {
+      message: 'Password reset code verified. You may now set a new password.',
+    };
+  }
+
+  /**
+   * Validates the 6-digit password reset OTP, updates the user's password hash,
+   * and clears the reset code so it cannot be reused.
+   */
+  async resetPassword(
+    resetPasswordDto: ResetPasswordDto,
+  ): Promise<{ message: string }> {
+    const user = await this.validatePasswordResetCode(
+      resetPasswordDto.email,
+      resetPasswordDto.code,
+    );
+
+    const passwordHash = await bcrypt.hash(resetPasswordDto.newPassword, 10);
+    await this.usersService.resetPassword(user.id, passwordHash);
+
+    return {
+      message:
+        'Password has been reset successfully. You may now sign in with your new password.',
     };
   }
 }

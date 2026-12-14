@@ -1,20 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../features/auth'
 import catLogo from '../../assets/catabloc-logo.svg'
+import { DEFAULT_NAV_LINKS, TEACHER_NAV_LINKS } from './navLinks'
 
 /**
- * Reusable Navbar component with dark theme (#0D0D0D),
- * glowing bottom border using the brand theme blue, pixel typography,
- * and 3D arcade CTA button anchored strictly within the theme color palette.
+ * Reusable Navbar component with the landing page's light theme,
+ * pixel typography, and 3D arcade CTA button.
  */
 export default function Navbar({
-  links = [
-    { label: 'Levels', href: '/levels' },
-    { label: 'Learn', href: '#learn' },
-    { label: 'Classes', href: '#classes' },
-    { label: 'About', href: '#about' },
-  ],
+  links,
   showLinks = true,
   brandName = 'CATABLOC',
   logoSrc = catLogo,
@@ -29,6 +24,7 @@ export default function Navbar({
   const { user, isAuthenticated } = useAuth()
 
   const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN'
+  const navLinks = links ?? (isTeacherOrAdmin ? TEACHER_NAV_LINKS : DEFAULT_NAV_LINKS)
 
   const handleSignUpClick = () => {
     if (onSignUp) {
@@ -38,11 +34,11 @@ export default function Navbar({
     }
   }
 
-  const hasLinks = showLinks && links && links.length > 0
+  const hasLinks = showLinks && navLinks.length > 0
 
   return (
     <header
-      className={`bg-[#0D0D0D] text-white w-full sticky top-0 z-50 border-b border-brand-blue/60 shadow-[0_4px_20px_rgba(12,2,221,0.25)] ${className}`}
+      className={`w-full sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur ${className}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
@@ -58,7 +54,7 @@ export default function Navbar({
                 className="w-8 h-8 object-contain [image-rendering:pixelated] group-hover:scale-105 transition-transform"
               />
             )}
-            <span className="font-retro font-bold text-lg md:text-xl tracking-wider uppercase text-white group-hover:text-blue-400 transition-colors group-hover:drop-shadow-[0_0_12px_rgba(12,2,221,0.7)]">
+            <span className="font-retro font-bold text-lg md:text-xl tracking-wider uppercase text-black group-hover:text-brand-blue transition-colors">
               {brandName}
             </span>
           </Link>
@@ -66,14 +62,15 @@ export default function Navbar({
           {/* Right: Navigation Links with Pixel Font & Theme Blue Hover Glow */}
           {hasLinks && (
             <nav className="hidden md:flex items-center gap-8 lg:gap-10">
-              {links.map((link) => (
-                <a
+              {navLinks.map((link) => (
+                <NavbarLink
                   key={link.label}
-                  href={link.href}
-                  className="font-retro text-xs md:text-sm text-gray-300 hover:text-blue-400 tracking-wider transition-all duration-200 hover:drop-shadow-[0_0_10px_rgba(12,2,221,0.8)]"
+                  link={link}
+                  className="text-sm font-medium text-gray-800 hover:text-brand-blue transition-colors duration-200"
+                  activeClassName="!text-brand-blue font-bold underline decoration-2 underline-offset-8"
                 >
                   {link.label}
-                </a>
+                </NavbarLink>
               ))}
             </nav>
           )}
@@ -145,7 +142,7 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="p-2 rounded-xs text-gray-300 hover:text-blue-400 hover:bg-[#1a1a1a] border border-transparent hover:border-brand-blue/50 focus:outline-none transition-colors"
+                  className="p-2 rounded-md text-black hover:bg-gray-100 border border-transparent focus:outline-none transition-colors"
                   aria-label="Toggle navigation menu"
                 >
                   <svg
@@ -179,19 +176,58 @@ export default function Navbar({
 
       {/* Mobile Menu Drawer */}
       {hasLinks && mobileMenuOpen && (
-        <div className="sm:hidden border-t border-brand-blue/40 bg-[#0D0D0D] px-4 pt-3 pb-5 space-y-3">
-          {links.map((link) => (
-            <a
+        <div className="sm:hidden border-t border-gray-200 bg-white px-4 pt-3 pb-5 space-y-3">
+          {navLinks.map((link) => (
+            <NavbarLink
               key={link.label}
-              href={link.href}
+              link={link}
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xs font-retro text-xs text-gray-300 hover:text-blue-400 hover:bg-[#171717] tracking-wider transition-colors"
+              className="block px-3 py-2 rounded-md text-sm font-medium text-gray-900 hover:text-brand-blue hover:bg-gray-100 transition-colors"
+              activeClassName="bg-brand-peach !text-[#7a3b0c] font-bold"
             >
               {link.label}
-            </a>
+            </NavbarLink>
           ))}
         </div>
       )}
     </header>
+  )
+}
+
+function NavbarLink({ link, onClick, className, activeClassName, children }) {
+  const { pathname, hash } = useLocation()
+
+  if (link.href.startsWith('/') && !link.href.includes('#')) {
+    return (
+      <NavLink
+        to={link.href}
+        onClick={onClick}
+        className={({ isActive }) => `${className} ${isActive ? activeClassName : ''}`}
+      >
+        {children}
+      </NavLink>
+    )
+  }
+
+  if (link.href.startsWith('/')) {
+    const targetHash = `#${link.href.split('#')[1]}`
+    const isActive = pathname === '/' && hash === targetHash
+
+    return (
+      <a
+        href={link.href}
+        onClick={onClick}
+        aria-current={isActive ? 'location' : undefined}
+        className={`${className} ${isActive ? activeClassName : ''}`}
+      >
+        {children}
+      </a>
+    )
+  }
+
+  return (
+    <a href={link.href} onClick={onClick} className={className}>
+      {children}
+    </a>
   )
 }
