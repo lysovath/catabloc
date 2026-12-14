@@ -12,7 +12,7 @@ export const AVAILABLE_BLOCKS = [
 
 export const PALETTE_TOOLS = [
   { id: 'START', label: 'Start Point', tag: 'START', description: 'Place Cat Starting Position' },
-  { id: 'GOAL', label: 'Goal Flag', tag: 'GOAL', description: 'Place Target Goal' },
+  { id: 'GOAL', label: 'Mouse Goal', tag: 'GOAL', description: 'Place the Mouse Goal' },
   { id: 'WALL', label: 'Stone Wall', tag: 'WALL', description: 'Solid Impassable Wall' },
   { id: 'WATER', label: 'Water Hazard', tag: 'WATER', description: 'Jump Over or Crash' },
   { id: 'SPIKE', label: 'Spikes', tag: 'SPIKE', description: 'Hazardous Spikes' },

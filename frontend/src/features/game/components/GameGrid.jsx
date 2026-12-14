@@ -7,6 +7,7 @@ import keySprite from '../../../assets/game/key.svg'
 import coinSprite from '../../../assets/game/coin.svg'
 import floorSprite from '../../../assets/game/floor.svg'
 import pathSprite from '../../../assets/game/path.svg'
+import { PixelMouse } from '../../landing/components/home/PixelSprite'
 
 /**
  * GameGrid Component
@@ -149,13 +150,14 @@ export default function GameGrid({
                     </div>
                   )}
 
-                  {/* Goal Marker Flag */}
+                  {/* Goal Mouse Marker */}
                   {isGoal && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
                       <div className="absolute inset-1 rounded-sm bg-yellow-400/20 border-2 border-yellow-400 animate-pulse" />
-                      <span className="text-sm sm:text-xl md:text-2xl filter drop-shadow-[1px_1px_0px_#000]">
-                        🏁
-                      </span>
+                      <PixelMouse
+                        label="Mouse goal"
+                        className="w-[48%] h-[48%] object-contain filter drop-shadow-[1px_1px_0px_#000]"
+                      />
                       <span className="font-retro text-[6px] sm:text-[7px] text-black bg-yellow-300 px-1 py-0.2 rounded font-bold border border-black leading-none">
                         GOAL
                       </span>

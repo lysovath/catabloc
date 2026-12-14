@@ -249,7 +249,7 @@ function GameArena({ level, isAuthenticated }) {
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed font-sans mb-3">
               {level.description ||
-                'Program your cat robot to reach the finish flag without falling into hazards or hitting barriers.'}
+                'Program your cat robot to catch the mouse without falling into hazards or hitting barriers.'}
             </p>
 
             <div className="flex items-center gap-3 text-[11px] font-mono text-gray-500 bg-gray-50 dark:bg-black/40 p-2 rounded border border-gray-200 dark:border-gray-800">

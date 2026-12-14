@@ -115,7 +115,7 @@ export default function TeacherGamesPage() {
     // Tool: START
     if (activeTool === 'START') {
       if (x === formData.goalConfig.x && y === formData.goalConfig.y) {
-        setFormError('Start point cannot be on the exact same tile as Goal flag.')
+        setFormError('Start point cannot be on the exact same tile as the mouse.')
         return
       }
       setFormData((prev) => ({
@@ -130,7 +130,7 @@ export default function TeacherGamesPage() {
     // Tool: GOAL
     if (activeTool === 'GOAL') {
       if (x === formData.startConfig.x && y === formData.startConfig.y) {
-        setFormError('Goal flag cannot be on the exact same tile as Start point.')
+        setFormError('The mouse cannot be on the exact same tile as the start point.')
         return
       }
       setFormData((prev) => ({
@@ -1005,7 +1005,7 @@ export default function TeacherGamesPage() {
                     }
                     className="px-2.5 py-1 bg-white hover:bg-gray-100 text-black font-retro text-[9px] font-bold border-2 border-black rounded shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                   >
-                    Reset Start/Goal
+                    Reset Start/Mouse
                   </button>
                 </div>
 
