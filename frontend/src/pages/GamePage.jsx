@@ -11,6 +11,7 @@ import {
   BlockWorkspace,
   LevelSuccessModal,
   HintButton,
+  CatTutorButton,
   createBlockId,
 } from '../features/game/components'
 import { useGameSimulation } from '../features/game/useGameSimulation'
@@ -298,6 +299,12 @@ function GameArena({ level, isAuthenticated }) {
       </div>
 
       {/* Level Success Modal */}
+      <CatTutorButton
+        level={level}
+        workspaceBlocks={workspaceBlocks}
+        lastError={errorMessage}
+      />
+
       <LevelSuccessModal
         isOpen={isSuccessModalOpen}
         stars={successData?.stars || 3}

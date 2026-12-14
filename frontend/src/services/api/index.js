@@ -24,6 +24,11 @@ export {
   useGetStudentDashboardQuery,
 } from './dashboardApi'
 export {
+  aiApi,
+  useSendAiChatMessageMutation,
+  useGetAiChatHistoryQuery,
+} from './aiApi'
+export {
   classesApi,
   useGetClassesQuery,
   useCreateClassMutation,
