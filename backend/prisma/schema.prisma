@@ -37,10 +37,13 @@ model User {
   email                     String    @unique
   username                  String    @unique
   passwordHash              String
+  googleId                  String?   @unique
   role                      Role      @default(STUDENT)
   isEmailVerified           Boolean   @default(false)
   verificationCode          String?
   verificationCodeExpiresAt DateTime?
+  passwordResetCode          String?
+  passwordResetCodeExpiresAt DateTime?
   xp                        Int       @default(0)
   streak                    Int       @default(0)
   level                     Int       @default(1)
@@ -52,6 +55,8 @@ model User {
   submissions               LevelSubmission[]
   taughtClasses             Class[]              @relation("TeacherClasses")
   enrolledClasses           ClassEnrollment[]    @relation("StudentEnrollments")
+  aiChatMessages            AiChatMessage[]
+  createdInvitations        ClassInvitation[]    @relation("CreatedClassInvitations")
 
   @@map("users")
 }
@@ -106,6 +111,7 @@ model Level {
   progress      UserLevelProgress[]
   submissions   LevelSubmission[]
   taskLevels    TaskLevel[]
+  aiChatMessages AiChatMessage[]
 
   @@map("levels")
 }
@@ -119,10 +125,27 @@ model Class {
   teacher     User              @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
   enrollments ClassEnrollment[]
   tasks       Task[]
+  invitations ClassInvitation[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
   @@map("classes")
+}
+
+model ClassInvitation {
+  id          Int       @id @default(autoincrement())
+  token       String    @unique
+  classId     Int
+  createdById Int
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("CreatedClassInvitations", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([createdById, expiresAt])
+  @@map("class_invitations")
 }
 
 model ClassEnrollment {
@@ -198,4 +221,18 @@ model LevelSubmission {
   createdAt    DateTime @default(now())
 
   @@map("level_submissions")
+}
+
+model AiChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId   Int
+  level     Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  role      String   // 'user' | 'assistant'
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, levelId, createdAt])
+  @@map("ai_chat_messages")
 }

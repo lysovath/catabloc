@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Navbar, Footer } from '../components/layout'
-import { useGetClassDetailsQuery, useGetClassTasksQuery } from '../api'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
+import { useAuth } from '../features/auth'
+import { useGetClassDetailsQuery, useGetClassTasksQuery } from '../services/api'
 import { useState } from 'react'
 
 function formatDueDate(value) {
@@ -22,8 +23,10 @@ function statusStyle(status) {
 export default function ClassDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const classId = Number(id)
   const [status, setStatus] = useState('ALL')
+  const studentNavLinks = user?.role === 'STUDENT' ? STUDENT_NAV_LINKS : undefined
 
   const {
     data: classDetails,
@@ -44,11 +47,7 @@ export default function ClassDetailPage() {
       <Navbar
         showLinks
         showSignUp={false}
-        links={[
-          { label: 'Dashboard', href: '/dashboard' },
-          { label: 'My Classes', href: '/my-classes' },
-          { label: 'Games', href: '/levels' },
-        ]}
+        links={studentNavLinks}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-6">

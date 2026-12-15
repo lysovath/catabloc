@@ -8,7 +8,7 @@ import {
   OtpInput,
   GoogleOAuthButton,
 } from '../components/ui'
-import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../api'
+import { useLoginMutation, useVerifyEmailMutation, useResendCodeMutation } from '../services/api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**
@@ -231,6 +231,16 @@ export default function SignInPage() {
                 value={formData.password}
                 onChange={handleChange('password')}
               />
+
+              <div className="-mt-3 text-right">
+                <Link
+                  to="/forgot-password"
+                  state={{ email: formData.email }}
+                  className="font-retro text-xs text-black hover:text-brand-blue underline underline-offset-2 transition-colors"
+                >
+                  Forgot password?
+                </Link>
+              </div>
 
               {/* Action Button */}
               <div className="pt-2">

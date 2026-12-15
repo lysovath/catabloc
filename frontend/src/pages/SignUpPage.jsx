@@ -13,7 +13,7 @@ import {
   useVerifyEmailMutation,
   useResendCodeMutation,
   useLoginMutation,
-} from '../api'
+} from '../services/api'
 import catSilhouette from '../assets/cat-silhouette.png'
 
 /**

@@ -1,22 +1,21 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Navbar, Footer } from '../components/layout'
-import { useGetStudentDashboardQuery } from '../api'
+import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
+import { useAuth } from '../features/auth'
+import { useGetStudentDashboardQuery } from '../services/api'
 
 export default function MyClassesPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { data, isLoading, error } = useGetStudentDashboardQuery()
   const classes = data?.enrolledClasses || []
+  const studentNavLinks = user?.role === 'STUDENT' ? STUDENT_NAV_LINKS : undefined
 
   return (
     <div className="min-h-screen bg-white text-black font-sans flex flex-col justify-between">
       <Navbar
         showLinks
         showSignUp={false}
-        links={[
-          { label: 'Dashboard', href: '/dashboard' },
-          { label: 'My Classes', href: '/my-classes' },
-          { label: 'Games', href: '/levels' },
-        ]}
+        links={studentNavLinks}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-6">

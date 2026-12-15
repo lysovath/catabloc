@@ -2,55 +2,19 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navbar, Footer } from '../components/layout'
 import { Button } from '../components/ui'
-import { GameGrid } from '../components/game'
+import { GameGrid } from '../features/game/components'
 import { useAuth } from '../features/auth'
 import {
   useGetTeacherLevelsQuery,
   useCreateLevelMutation,
   useUpdateLevelMutation,
   useDeleteLevelMutation,
-} from '../api'
-
-const AVAILABLE_BLOCKS = [
-  { id: 'MOVE_FORWARD', label: 'Move Forward', category: 'Actions', color: 'bg-brand-blue text-white' },
-  { id: 'TURN_LEFT', label: 'Turn Left', category: 'Actions', color: 'bg-purple-600 text-white' },
-  { id: 'TURN_RIGHT', label: 'Turn Right', category: 'Actions', color: 'bg-purple-700 text-white' },
-  { id: 'JUMP', label: 'Jump (2 tiles)', category: 'Actions', color: 'bg-amber-600 text-white' },
-  { id: 'COLLECT', label: 'Collect Item', category: 'Actions', color: 'bg-emerald-600 text-white' },
-  { id: 'REPEAT', label: 'Repeat Loop [N]', category: 'Control', color: 'bg-yellow-400 text-black' },
-  { id: 'WHILE', label: 'While Loop [Sensor]', category: 'Control', color: 'bg-teal-600 text-white' },
-  { id: 'IF', label: 'If [Sensor]', category: 'Conditionals', color: 'bg-rose-600 text-white' },
-  { id: 'IF_ELSE', label: 'If / Else', category: 'Conditionals', color: 'bg-rose-700 text-white' },
-]
-
-const PALETTE_TOOLS = [
-  { id: 'START', label: 'Start Point', tag: 'START', description: 'Place Cat Starting Position' },
-  { id: 'GOAL', label: 'Goal Flag', tag: 'GOAL', description: 'Place Target Goal' },
-  { id: 'WALL', label: 'Stone Wall', tag: 'WALL', description: 'Solid Impassable Wall' },
-  { id: 'WATER', label: 'Water Hazard', tag: 'WATER', description: 'Jump Over or Crash' },
-  { id: 'SPIKE', label: 'Spikes', tag: 'SPIKE', description: 'Hazardous Spikes' },
-  { id: 'ICE', label: 'Ice Tile', tag: 'ICE', description: 'Slippery Ice Patch' },
-  { id: 'KEY', label: 'Golden Key', tag: 'KEY', description: 'Collectible Key' },
-  { id: 'COIN', label: 'Coin / Gem', tag: 'COIN', description: 'Collectible Bonus Coin' },
-  { id: 'ERASER', label: 'Eraser', tag: 'CLEAR', description: 'Clear Hazards / Items on Tile' },
-]
-
-const INITIAL_FORM = {
-  title: '',
-  description: '',
-  difficulty: 'BEGINNER',
-  gridWidth: 5,
-  gridHeight: 5,
-  rewardXp: 50,
-  targetBlocks: 4,
-  maxBlocks: 10,
-  isPublished: true,
-  allowedBlocks: ['MOVE_FORWARD', 'TURN_LEFT', 'TURN_RIGHT'],
-  startConfig: { x: 0, y: 0, direction: 'EAST' },
-  goalConfig: { x: 4, y: 4 },
-  obstacles: [],
-  collectibles: [],
-}
+} from '../services/api'
+import {
+  AVAILABLE_BLOCKS,
+  PALETTE_TOOLS,
+  INITIAL_LEVEL_FORM,
+} from '../constants/levelEditor'
 
 export default function TeacherGamesPage() {
   const { user } = useAuth()
@@ -66,7 +30,7 @@ export default function TeacherGamesPage() {
   const [editingLevelId, setEditingLevelId] = useState(null)
 
   // Editor form state
-  const [formData, setFormData] = useState(INITIAL_FORM)
+  const [formData, setFormData] = useState(INITIAL_LEVEL_FORM)
   const [activeTool, setActiveTool] = useState('WALL')
   const [formError, setFormError] = useState('')
   const [actionSuccess, setActionSuccess] = useState('')
@@ -77,7 +41,7 @@ export default function TeacherGamesPage() {
   // Open editor for creating a new level
   const handleOpenCreate = () => {
     setEditingLevelId(null)
-    setFormData(INITIAL_FORM)
+    setFormData(INITIAL_LEVEL_FORM)
     setActiveTool('WALL')
     setFormError('')
     setViewMode('editor')
@@ -151,7 +115,7 @@ export default function TeacherGamesPage() {
     // Tool: START
     if (activeTool === 'START') {
       if (x === formData.goalConfig.x && y === formData.goalConfig.y) {
-        setFormError('Start point cannot be on the exact same tile as Goal flag.')
+        setFormError('Start point cannot be on the exact same tile as the mouse.')
         return
       }
       setFormData((prev) => ({
@@ -166,7 +130,7 @@ export default function TeacherGamesPage() {
     // Tool: GOAL
     if (activeTool === 'GOAL') {
       if (x === formData.startConfig.x && y === formData.startConfig.y) {
-        setFormError('Goal flag cannot be on the exact same tile as Start point.')
+        setFormError('The mouse cannot be on the exact same tile as the start point.')
         return
       }
       setFormData((prev) => ({
@@ -403,11 +367,6 @@ export default function TeacherGamesPage() {
       <Navbar
         showLinks={true}
         showSignUp={false}
-        links={[
-          { label: 'Studio', href: '/create-game' },
-          { label: 'Games', href: '/levels' },
-          { label: 'Dashboard', href: '/dashboard' },
-        ]}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -1046,7 +1005,7 @@ export default function TeacherGamesPage() {
                     }
                     className="px-2.5 py-1 bg-white hover:bg-gray-100 text-black font-retro text-[9px] font-bold border-2 border-black rounded shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
                   >
-                    Reset Start/Goal
+                    Reset Start/Mouse
                   </button>
                 </div>
 

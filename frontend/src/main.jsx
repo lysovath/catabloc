@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import './index.css'
 import App from './App.jsx'
-import { store } from './app/store'
-import { authApi } from './api'
+import { store } from './store/store'
+import { authApi } from './services/api'
 
 // Silent session restore (httpOnly refresh cookie -> new in-memory access token).
 // Dispatched once here, outside React, so StrictMode's double effects can't fire it twice.

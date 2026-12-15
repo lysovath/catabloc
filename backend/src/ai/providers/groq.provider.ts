@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Groq from 'groq-sdk';
-import { AiPromptOptions, AiProvider } from '../ai-provider.interface.js';
+import { AiPromptOptions, AiProvider, ChatMessage } from '../ai-provider.interface.js';
 
 @Injectable()
 export class GroqProvider implements AiProvider {
@@ -41,6 +41,37 @@ export class GroqProvider implements AiProvider {
     const completion = await this.groq.chat.completions.create({
       model: this.modelName,
       messages,
+      temperature: options?.temperature ?? 0.7,
+      max_tokens: options?.maxTokens ?? 500,
+    });
+
+    return completion.choices[0]?.message?.content ?? '';
+  }
+
+  async generateChat(messages: ChatMessage[], options?: AiPromptOptions): Promise<string> {
+    if (!this.groq) {
+      throw new Error('GroqProvider is not configured with an API key.');
+    }
+
+    const groqMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [];
+
+    if (options?.systemInstruction) {
+      groqMessages.push({
+        role: 'system',
+        content: options.systemInstruction,
+      });
+    }
+
+    for (const msg of messages) {
+      groqMessages.push({
+        role: msg.role === 'assistant' ? 'assistant' : msg.role === 'system' ? 'system' : 'user',
+        content: msg.content,
+      });
+    }
+
+    const completion = await this.groq.chat.completions.create({
+      model: this.modelName,
+      messages: groqMessages,
       temperature: options?.temperature ?? 0.7,
       max_tokens: options?.maxTokens ?? 500,
     });
