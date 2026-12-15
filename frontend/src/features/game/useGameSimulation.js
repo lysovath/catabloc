@@ -211,7 +211,7 @@ export function useGameSimulation({
         }).unwrap()
       } else {
         // Client-side fallback preview if not authenticated
-        simResult = simulateLocally(level, serializedCode)
+        simResult = simulateLocally(level, serializedCode, blockCount)
       }
 
       const simulationTraces = simResult.traces || []
@@ -219,7 +219,7 @@ export function useGameSimulation({
       setCurrentStepIndex(0)
       const resultData = {
         isSuccess: simResult.isSuccess,
-        stars: simResult.stars ?? (simResult.isSuccess ? (blockCount <= (level.targetBlocks || 5) ? 3 : 2) : 0),
+        stars: simResult.stars ?? calculateStars(level, blockCount, simResult.isSuccess),
         xpAwarded: simResult.xpAwarded ?? (simResult.isSuccess ? (level.rewardXp || 100) : 0),
         stepsTaken: simResult.stepsTaken ?? (simResult.traces ? simResult.traces.length - 1 : 0),
         blocksUsed: blockCount,
@@ -327,7 +327,16 @@ export function useGameSimulation({
 
 // ======================== LOCAL SIMULATOR FALLBACK ========================
 // Mirrors SimulationEngine logic for unauthenticated guest preview
-function simulateLocally(level, instructions) {
+function calculateStars(level, blockCount, isSuccess) {
+  if (!isSuccess) return 0
+
+  if (level.targetBlocks && blockCount <= level.targetBlocks) return 3
+  if (level.maxBlocks && blockCount <= level.maxBlocks) return 2
+  if (level.targetBlocks && blockCount <= level.targetBlocks + 2) return 2
+  return 1
+}
+
+function simulateLocally(level, instructions, blockCount) {
   const gridWidth = level.gridWidth || 5
   const gridHeight = level.gridHeight || 5
   const startConfig = level.startConfig || { x: 0, y: 0, direction: 'EAST' }
@@ -638,7 +647,7 @@ function simulateLocally(level, instructions) {
     isSuccess,
     stepsTaken: stepsCount,
     traces,
-    stars: isSuccess ? 3 : 0,
+    stars: calculateStars(level, blockCount, isSuccess),
     xpAwarded: isSuccess ? level.rewardXp || 100 : 0,
   }
 }
