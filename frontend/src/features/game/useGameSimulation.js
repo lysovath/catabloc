@@ -563,6 +563,13 @@ function simulateLocally(level, instructions, blockCount) {
         }
         currentX = lx
         currentY = ly
+        // Auto pick items on the landing tile
+        for (const col of collectibles) {
+          if (col.x === currentX && col.y === currentY && !collectedIds.has(col.id)) {
+            collectedIds.add(col.id)
+            inventory.push(col.color ? `${col.type}_${col.color}` : col.type)
+          }
+        }
         const atGoal = currentX === goalConfig.x && currentY === goalConfig.y
         traces.push({
           step: stepsCount,
