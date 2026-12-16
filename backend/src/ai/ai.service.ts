@@ -199,34 +199,48 @@ Analyze the student's actual current blocks and level state, and give 1 precise 
    * ordered chronologically from oldest to newest for UI rendering.
    */
   async getChatHistory(userId: number, levelId: number): Promise<StoredChatMessage[]> {
-    const rows = await this.prisma.aiChatMessage.findMany({
-      where: { userId, levelId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: MAX_STORED_CHAT_MESSAGES,
-      select: {
-        id: true,
-        role: true,
-        content: true,
-        createdAt: true,
-      },
-    });
+    try {
+      const rows = await this.prisma.aiChatMessage.findMany({
+        where: { userId, levelId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: MAX_STORED_CHAT_MESSAGES,
+        select: {
+          id: true,
+          role: true,
+          content: true,
+          createdAt: true,
+        },
+      });
 
-    return rows.reverse().map((row) => ({
-      id: row.id,
-      role: row.role === 'assistant' ? 'assistant' : 'user',
-      content: row.content,
-      createdAt: row.createdAt,
-    }));
+      return rows.reverse().map((row) => ({
+        id: row.id,
+        role: row.role === 'assistant' ? 'assistant' : 'user',
+        content: row.content,
+        createdAt: row.createdAt,
+      }));
+    } catch (error: any) {
+      this.logger.warn(
+        `Could not load chat history for user=${userId}, level=${levelId}: ${error.message}`,
+      );
+      return [];
+    }
   }
 
   /**
    * Clear stored chat messages for a student on a specific level.
    */
   async clearChatHistory(userId: number, levelId: number): Promise<{ deletedCount: number }> {
-    const result = await this.prisma.aiChatMessage.deleteMany({
-      where: { userId, levelId },
-    });
-    return { deletedCount: result.count };
+    try {
+      const result = await this.prisma.aiChatMessage.deleteMany({
+        where: { userId, levelId },
+      });
+      return { deletedCount: result.count };
+    } catch (error: any) {
+      this.logger.warn(
+        `Could not clear chat history for user=${userId}, level=${levelId}: ${error.message}`,
+      );
+      return { deletedCount: 0 };
+    }
   }
 
   /**
