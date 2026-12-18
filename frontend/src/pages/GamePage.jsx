@@ -12,6 +12,7 @@ import {
   LevelSuccessModal,
   HintButton,
   CatTutorButton,
+  GameWalkthrough,
   createBlockId,
 } from '../features/game/components'
 import { useGameSimulation } from '../features/game/useGameSimulation'
@@ -304,6 +305,8 @@ function GameArena({ level, isAuthenticated }) {
         workspaceBlocks={workspaceBlocks}
         lastError={errorMessage}
       />
+
+      <GameWalkthrough />
 
       <LevelSuccessModal
         isOpen={isSuccessModalOpen}
