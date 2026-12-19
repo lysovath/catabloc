@@ -40,6 +40,7 @@ export default function DraggableBlock({
   parentId = null,
   branch = null,
   isActive = false,
+  isExecuted = false,
   onMoveUp,
   onMoveDown,
   onRemove,
@@ -109,20 +110,22 @@ export default function DraggableBlock({
       draggable={!disabled}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      className={`group relative flex items-center justify-between px-3 py-2 border-2 border-black rounded-md shadow-[3px_3px_0px_#000] select-none transition-all cursor-grab active:cursor-grabbing ${
+      className={`execution-row group relative flex items-center justify-between px-3 py-2 border-2 border-black rounded-md shadow-[3px_3px_0px_#000] select-none transition-all cursor-grab active:cursor-grabbing ${
         meta.colorClass
       } ${
         isSelfDragging
           ? 'opacity-40 border-dashed scale-[0.98]'
           : isActive
-          ? 'ring-4 ring-yellow-400 scale-[1.02] shadow-[0_0_15px_rgba(250,204,21,0.8)] z-10'
+            ? 'block-execution-current z-10'
+            : isExecuted
+            ? 'block-execution-complete'
           : 'hover:translate-x-0.5'
       }`}
     >
       {/* Left: Grip handle + Command Label */}
       <div className="flex items-center gap-2">
         <span
-          className="text-black/40 group-hover:text-black/70 dark:text-white/40 dark:group-hover:text-white/80 font-mono text-sm leading-none cursor-grab"
+          className="block-grip text-black/40 group-hover:text-black/70 dark:text-white/40 dark:group-hover:text-white/80 font-mono text-sm leading-none cursor-grab"
           title="Drag to reorder"
         >
           ⠿

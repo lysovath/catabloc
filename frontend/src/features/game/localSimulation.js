@@ -48,7 +48,7 @@ export function simulateLocally(level, instructions, blockCount) {
     return newlyCollected
   }
 
-  const fail = (action, x, y, message) => {
+  const fail = (action, x, y, message, blockId = null) => {
     isTerminated = true
     failureReason = message
     traces.push({
@@ -58,6 +58,7 @@ export function simulateLocally(level, instructions, blockCount) {
       y,
       direction: currentDir,
       inventory: [...inventory],
+      blockId,
       event: 'FAILED',
       message,
     })
@@ -127,6 +128,7 @@ export function simulateLocally(level, instructions, blockCount) {
         currentX,
         currentY,
         'Execution exceeded safety limit (500 steps). Check for infinite loops.',
+        instruction.id,
       )
       return
     }
@@ -141,6 +143,7 @@ export function simulateLocally(level, instructions, blockCount) {
         traces.push({
           step: stepsCount,
           action: instruction.type,
+          blockId: instruction.id,
           x: currentX,
           y: currentY,
           direction: currentDir,
@@ -158,13 +161,13 @@ export function simulateLocally(level, instructions, blockCount) {
         const nextY = currentY + vector.dy
 
         if (nextX < 0 || nextX >= gridWidth || nextY < 0 || nextY >= gridHeight) {
-          fail('MOVE_FORWARD', nextX, nextY, `Fell off the grid at (${nextX}, ${nextY})!`)
+          fail('MOVE_FORWARD', nextX, nextY, `Fell off the grid at (${nextX}, ${nextY})!`, instruction.id)
           return
         }
 
         const obstacle = obstacles.find((item) => item.x === nextX && item.y === nextY)
         if (obstacle?.type === 'WALL') {
-          fail('MOVE_FORWARD', nextX, nextY, `Ran into a wall at (${nextX}, ${nextY})!`)
+          fail('MOVE_FORWARD', nextX, nextY, `Ran into a wall at (${nextX}, ${nextY})!`, instruction.id)
           return
         }
         if (obstacle?.type === 'DOOR' && !openedDoorIds.has(obstacle.id)) {
@@ -173,18 +176,18 @@ export function simulateLocally(level, instructions, blockCount) {
             requiredColor ? key === `KEY_${requiredColor}` || key === 'KEY' : key.startsWith('KEY')
           ))
           if (keyIndex < 0) {
-            fail('MOVE_FORWARD', nextX, nextY, `Door at (${nextX}, ${nextY}) is locked. Find a key first!`)
+            fail('MOVE_FORWARD', nextX, nextY, `Door at (${nextX}, ${nextY}) is locked. Find a key first!`, instruction.id)
             return
           }
           inventory.splice(keyIndex, 1)
           openedDoorIds.add(obstacle.id)
         }
         if (obstacle?.type === 'WATER') {
-          fail('MOVE_FORWARD', nextX, nextY, `Fell into water at (${nextX}, ${nextY})!`)
+          fail('MOVE_FORWARD', nextX, nextY, `Fell into water at (${nextX}, ${nextY})!`, instruction.id)
           return
         }
         if (obstacle?.type === 'SPIKE') {
-          fail('MOVE_FORWARD', nextX, nextY, `Stepped on spikes at (${nextX}, ${nextY})!`)
+          fail('MOVE_FORWARD', nextX, nextY, `Stepped on spikes at (${nextX}, ${nextY})!`, instruction.id)
           return
         }
         if (obstacle?.type === 'PORTAL') {
@@ -203,6 +206,7 @@ export function simulateLocally(level, instructions, blockCount) {
             traces.push({
               step: stepsCount,
               action: 'MOVE_FORWARD',
+              blockId: instruction.id,
               x: currentX,
               y: currentY,
               direction: currentDir,
@@ -222,6 +226,7 @@ export function simulateLocally(level, instructions, blockCount) {
         traces.push({
           step: stepsCount,
           action: 'MOVE_FORWARD',
+          blockId: instruction.id,
           x: currentX,
           y: currentY,
           direction: currentDir,
@@ -243,7 +248,7 @@ export function simulateLocally(level, instructions, blockCount) {
           landingY < 0 ||
           landingY >= gridHeight
         ) {
-          fail('JUMP', landingX, landingY, `Jumped off the grid at (${landingX}, ${landingY})!`)
+          fail('JUMP', landingX, landingY, `Jumped off the grid at (${landingX}, ${landingY})!`, instruction.id)
           return
         }
 
@@ -254,6 +259,7 @@ export function simulateLocally(level, instructions, blockCount) {
             landingX,
             landingY,
             `Jump landed on ${obstacle.type.toLowerCase()} at (${landingX}, ${landingY})!`,
+            instruction.id,
           )
           return
         }
@@ -265,6 +271,7 @@ export function simulateLocally(level, instructions, blockCount) {
         traces.push({
           step: stepsCount,
           action: 'JUMP',
+          blockId: instruction.id,
           x: currentX,
           y: currentY,
           direction: currentDir,
@@ -281,6 +288,7 @@ export function simulateLocally(level, instructions, blockCount) {
         traces.push({
           step: stepsCount,
           action: 'COLLECT',
+          blockId: instruction.id,
           x: currentX,
           y: currentY,
           direction: currentDir,
@@ -314,6 +322,7 @@ export function simulateLocally(level, instructions, blockCount) {
               currentX,
               currentY,
               'Execution exceeded safety limit in WHILE loop. Check condition for infinite loop.',
+              instruction.id,
             )
             return
           }

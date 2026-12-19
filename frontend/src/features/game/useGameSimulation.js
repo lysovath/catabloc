@@ -39,6 +39,7 @@ export function useGameSimulation({
 
   // Active step instruction for block highlighting
   const [activeStepAction, setActiveStepAction] = useState(null)
+  const [activeStepBlockId, setActiveStepBlockId] = useState(null)
 
   const timerRef = useRef(null)
 
@@ -61,6 +62,7 @@ export function useGameSimulation({
     setIsDizzy(false)
     setErrorMessage(null)
     setActiveStepAction(null)
+    setActiveStepBlockId(null)
     setIsSuccessModalOpen(false)
   }, [level])
 
@@ -126,6 +128,7 @@ export function useGameSimulation({
     }
 
     setActiveStepAction(trace.action)
+    setActiveStepBlockId(trace.blockId || null)
 
     // Action-specific animations
     if (trace.action === 'JUMP') {
@@ -316,6 +319,7 @@ export function useGameSimulation({
     isSuccessModalOpen,
     isExecuting,
     activeStepAction,
+    activeStepBlockId,
     setIsSuccessModalOpen,
     runSimulation,
     pause,

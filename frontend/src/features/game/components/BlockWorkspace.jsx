@@ -20,6 +20,7 @@ export default function BlockWorkspace({
   blocks = [],
   onChangeBlocks,
   activeStepBlockId = null,
+  executedStepBlockIds = [],
   targetBlocks = 5,
   maxBlocks = 15,
   disabled = false,
@@ -186,6 +187,7 @@ export default function BlockWorkspace({
   // Render a block item recursively
   const renderBlock = (block, index, parentId = null, branch = null, siblingCount = 1) => {
     const isActive = activeStepBlockId === block.id
+    const isExecuted = !isActive && executedStepBlockIds.includes(block.id)
     const canMoveUp = index > 0
     const canMoveDown = index < siblingCount - 1
 
@@ -196,6 +198,7 @@ export default function BlockWorkspace({
       parentId,
       branch,
       isActive,
+      isExecuted,
       isDraggingActive: isDragging,
       canMoveUp,
       canMoveDown,
