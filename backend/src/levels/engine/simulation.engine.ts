@@ -165,6 +165,7 @@ export class SimulationEngine {
         traces.push({
           step: stepsCount,
           action: inst.type,
+          blockId: inst.id,
           x: currentX,
           y: currentY,
           direction: currentDir,
@@ -183,6 +184,7 @@ export class SimulationEngine {
           traces.push({
             step: stepsCount,
             action: 'TURN_LEFT',
+            blockId: inst.id,
             x: currentX,
             y: currentY,
             direction: currentDir,
@@ -200,6 +202,7 @@ export class SimulationEngine {
           traces.push({
             step: stepsCount,
             action: 'TURN_RIGHT',
+            blockId: inst.id,
             x: currentX,
             y: currentY,
             direction: currentDir,
@@ -223,6 +226,7 @@ export class SimulationEngine {
             traces.push({
               step: stepsCount,
               action: 'MOVE_FORWARD',
+              blockId: inst.id,
               x: nextX,
               y: nextY,
               direction: currentDir,
@@ -245,6 +249,7 @@ export class SimulationEngine {
               traces.push({
                 step: stepsCount,
                 action: 'MOVE_FORWARD',
+                blockId: inst.id,
                 x: nextX,
                 y: nextY,
                 direction: currentDir,
@@ -271,6 +276,7 @@ export class SimulationEngine {
                 traces.push({
                   step: stepsCount,
                   action: 'MOVE_FORWARD',
+                  blockId: inst.id,
                   x: nextX,
                   y: nextY,
                   direction: currentDir,
@@ -288,6 +294,7 @@ export class SimulationEngine {
               traces.push({
                 step: stepsCount,
                 action: 'MOVE_FORWARD',
+                blockId: inst.id,
                 x: nextX,
                 y: nextY,
                 direction: currentDir,
@@ -304,6 +311,7 @@ export class SimulationEngine {
               traces.push({
                 step: stepsCount,
                 action: 'MOVE_FORWARD',
+                blockId: inst.id,
                 x: nextX,
                 y: nextY,
                 direction: currentDir,
@@ -330,6 +338,7 @@ export class SimulationEngine {
                 traces.push({
                   step: stepsCount,
                   action: 'MOVE_FORWARD',
+                  blockId: inst.id,
                   x: currentX,
                   y: currentY,
                   direction: currentDir,
@@ -365,6 +374,7 @@ export class SimulationEngine {
           traces.push({
             step: stepsCount,
             action: 'MOVE_FORWARD',
+            blockId: inst.id,
             x: currentX,
             y: currentY,
             direction: currentDir,
@@ -388,6 +398,7 @@ export class SimulationEngine {
             traces.push({
               step: stepsCount,
               action: 'JUMP',
+              blockId: inst.id,
               x: landX,
               y: landY,
               direction: currentDir,
@@ -409,6 +420,7 @@ export class SimulationEngine {
             traces.push({
               step: stepsCount,
               action: 'JUMP',
+              blockId: inst.id,
               x: landX,
               y: landY,
               direction: currentDir,
@@ -433,6 +445,7 @@ export class SimulationEngine {
           traces.push({
             step: stepsCount,
             action: 'JUMP',
+            blockId: inst.id,
             x: currentX,
             y: currentY,
             direction: currentDir,
@@ -455,6 +468,7 @@ export class SimulationEngine {
           traces.push({
             step: stepsCount,
             action: 'COLLECT',
+            blockId: inst.id,
             x: currentX,
             y: currentY,
             direction: currentDir,
@@ -512,6 +526,7 @@ export class SimulationEngine {
               traces.push({
                 step: stepsCount,
                 action: 'WHILE',
+                blockId: inst.id,
                 x: currentX,
                 y: currentY,
                 direction: currentDir,

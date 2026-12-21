@@ -345,6 +345,9 @@ export class SimulationTraceDto {
   @ApiProperty({ example: 1 })
   step!: number;
 
+  @ApiPropertyOptional({ example: 'blk_123_move' })
+  blockId?: string;
+
   @ApiProperty({ example: 1 })
   x!: number;
 
