@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Footer, Navbar } from '../components/layout'
+import ClassTasksPanel from '../features/classes/ClassTasksPanel'
 import {
   useCreateClassMutation,
   useGetClassesQuery,
@@ -134,6 +135,7 @@ export default function TeacherClassesPage() {
                   {classroom.invitationCount} invitation links
                 </span>
               </div>
+              <ClassTasksPanel classroom={classroom} />
               <ClassStudentsPanel classroom={classroom} />
               <ClassInvitationPanel classroom={classroom} />
             </article>
