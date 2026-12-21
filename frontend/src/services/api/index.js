@@ -43,3 +43,8 @@ export {
   useGetInvitationPreviewQuery,
   useJoinClassByInvitationMutation,
 } from './classesApi'
+
+export {
+  teacherApi,
+  useGetTeacherDashboardQuery,
+} from './teacherApi'

@@ -17,6 +17,7 @@ const LevelsPage = lazy(() => import('../pages/LevelsPage'))
 const GamePage = lazy(() => import('../pages/GamePage'))
 const TeacherGamesPage = lazy(() => import('../pages/TeacherGamesPage'))
 const ErrorPage = lazy(() => import('../pages/NotFoundPage'))
+const TeacherHomePage = lazy(() => import('../pages/TeacherHomePage'))
 
 // Optional local dev preview route (isolated and gitignored)
 const previewModules = import.meta.glob('../preview/LevelPreviewPage.jsx', { eager: true })
@@ -48,6 +49,14 @@ export default function AppRoutes() {
       />
       <Route path="/levels" element={<LevelsPage />} />
       <Route path="/game/:id" element={<GamePage />} />
+      <Route
+        path="/teacher"
+        element={
+          <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+            <TeacherHomePage />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/create-game"
         element={

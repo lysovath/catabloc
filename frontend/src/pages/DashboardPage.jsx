@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 import { Button, CatDialogue } from '../components/ui'
 import { useAuth } from '../features/auth'
@@ -46,6 +46,10 @@ export default function DashboardPage() {
   const handleLogout = async () => {
     await logout()
     navigate('/signin')
+  }
+
+  if (currentPlayer?.role === 'TEACHER') {
+    return <Navigate to="/teacher" replace/>
   }
 
   return (

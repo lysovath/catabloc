@@ -96,7 +96,7 @@ export default function SignUpPage() {
         password: formData.password,
       }).unwrap()
       const destination =
-        user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher/games' : '/levels'
+        user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher' : '/levels'
       navigate(destination, { replace: true })
     } catch (err) {
       setError(err.message || 'Verification or sign-in failed. Please check the code.')

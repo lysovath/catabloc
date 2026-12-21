@@ -44,7 +44,7 @@ export default function SignInPage() {
 
   const navigateAfterLogin = (user) => {
     const defaultDestination =
-      user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher/games' : '/levels'
+      user.role === 'TEACHER' || user.role === 'ADMIN' ? '/teacher' : '/levels'
     const destination = location.state?.from?.pathname || defaultDestination
     navigate(destination, { replace: true })
   }

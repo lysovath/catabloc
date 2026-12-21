@@ -43,7 +43,7 @@ export default function GoogleOAuthCallbackPage() {
     const destination = isSafePath
       ? callback.returnTo
       : user.role === 'TEACHER' || user.role === 'ADMIN'
-        ? '/teacher/games'
+        ? '/teacher'
         : '/levels'
     navigate(destination, { replace: true })
   }, [callback, isAuthenticated, loading, navigate, user])
