@@ -29,7 +29,12 @@ import {
   ErrorResponseDto,
   ValidationErrorResponseDto,
 } from '../levels/dto/index.js';
-import { GetClassTasksQueryDto, TaskSummaryItemDto } from '../tasks/dto/index.js';
+import {
+  CreateTaskDto,
+  GetClassTasksQueryDto,
+  TaskSummaryItemDto,
+  TeacherTaskResponseDto,
+} from '../tasks/dto/index.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import type { SanitizedUser } from '../users/index.js';
 import { ClassesService } from './classes.service.js';
@@ -49,6 +54,8 @@ import {
   TeacherClassResponseDto,
   ClassDetailResponseDto,
   TeacherClassDetailDto,
+  TaskSummaryItemDto,
+  TeacherTaskResponseDto,
 )
 @Controller('classes')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -162,21 +169,67 @@ export class ClassesController {
     return this.classesService.getTeacherClassById(user.id, classId);
   }
 
-  @Get(':id/tasks')
-  @Roles(Role.STUDENT, Role.ADMIN)
+  @Post(':id/tasks')
+  @Roles(Role.TEACHER, Role.ADMIN)
   @ApiOperation({
-    summary: 'Get assigned tasks for a class',
+    summary: 'Create a task for a class',
     description:
-      'Fetches all tasks assigned to a class with student completion metrics and optional status filter (ALL, COMPLETED, IN_PROGRESS, NOT_STARTED, OVERDUE).',
+      'Creates a task inside the specified classroom with optional metadata and ordered levels. Defaults isAssigned to true (setting assignedAt to now); pass false to save as a draft.',
   })
   @ApiResponse({
-    status: 200,
-    description: 'List of assigned tasks with student completion metrics.',
-    type: [TaskSummaryItemDto],
+    status: 201,
+    description: 'Task created successfully.',
+    type: TeacherTaskResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed, invalid/past dueDate, or duplicate levelIds.',
+    type: ValidationErrorResponseDto,
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden if student is not enrolled in the class.',
+    description:
+      'Forbidden if user does not own the classroom or attempts to attach disallowed levels (unless ADMIN).',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Classroom or one or more referenced levels not found.',
+    type: ErrorResponseDto,
+  })
+  async createTask(
+    @CurrentUser() user: SanitizedUser,
+    @Param('id', ParseIntPipe) classId: number,
+    @Body() dto: CreateTaskDto,
+  ): Promise<TeacherTaskResponseDto> {
+    return this.tasksService.createTask(user.id, user.role, classId, dto);
+  }
+
+  @Get(':id/tasks')
+  @Roles(Role.STUDENT, Role.TEACHER, Role.ADMIN)
+  @ApiOperation({
+    summary: 'Get tasks for a class (role-dispatched)',
+    description:
+      'For STUDENT: returns assigned tasks with completion metrics and optional status filter. For TEACHER/ADMIN: returns all tasks (including drafts) with ordered level metadata.',
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      'List of assigned tasks with student completion metrics (STUDENT) or all tasks with level lists (TEACHER/ADMIN).',
+    schema: {
+      oneOf: [
+        { type: 'array', items: { $ref: getSchemaPath(TaskSummaryItemDto) } },
+        {
+          type: 'array',
+          items: { $ref: getSchemaPath(TeacherTaskResponseDto) },
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Forbidden if student is not enrolled or teacher does not own the class (unless ADMIN).',
     type: ErrorResponseDto,
   })
   @ApiResponse({
@@ -188,8 +241,15 @@ export class ClassesController {
     @CurrentUser() user: SanitizedUser,
     @Param('id', ParseIntPipe) classId: number,
     @Query() query: GetClassTasksQueryDto,
-  ) {
-    return this.tasksService.getClassTasks(user.id, classId, query);
+  ): Promise<TaskSummaryItemDto[] | TeacherTaskResponseDto[]> {
+    if (user.role === Role.STUDENT) {
+      return this.tasksService.getClassTasks(user.id, classId, query);
+    }
+    return this.tasksService.getTeacherClassTasks(
+      user.id,
+      user.role,
+      classId,
+    );
   }
 
   @Patch(':id')
