@@ -12,6 +12,7 @@ import {
   LevelSuccessModal,
   HintButton,
   CatTutorButton,
+  GameWalkthrough,
   createBlockId,
 } from '../features/game/components'
 import { useGameSimulation } from '../features/game/useGameSimulation'
@@ -117,6 +118,7 @@ function GameArena({ level, isAuthenticated }) {
     successData,
     isSuccessModalOpen,
     isExecuting,
+    activeStepBlockId,
     setIsSuccessModalOpen,
     runSimulation,
     pause,
@@ -133,6 +135,10 @@ function GameArena({ level, isAuthenticated }) {
     .slice(1, currentStepIndex + 1)
     .filter((trace) => ['MOVE_FORWARD', 'JUMP'].includes(trace.action) && trace.event !== 'FAILED')
     .map((trace) => `${trace.x},${trace.y}`)
+  const executedStepBlockIds = traces
+    .slice(1, currentStepIndex + 1)
+    .map((trace) => trace.blockId)
+    .filter(Boolean)
 
   // Handle adding a block from toolbox (Click-to-add shortcut)
   const handleAddBlockFromToolbox = (blockType) => {
@@ -290,6 +296,8 @@ function GameArena({ level, isAuthenticated }) {
             <BlockWorkspace
               blocks={workspaceBlocks}
               onChangeBlocks={setWorkspaceBlocks}
+              activeStepBlockId={simulationState === 'FINISHED' ? null : activeStepBlockId}
+              executedStepBlockIds={executedStepBlockIds}
               targetBlocks={level.targetBlocks || 5}
               maxBlocks={level.maxBlocks || 15}
               disabled={simulationState === 'RUNNING'}
@@ -304,6 +312,8 @@ function GameArena({ level, isAuthenticated }) {
         workspaceBlocks={workspaceBlocks}
         lastError={errorMessage}
       />
+
+      <GameWalkthrough />
 
       <LevelSuccessModal
         isOpen={isSuccessModalOpen}

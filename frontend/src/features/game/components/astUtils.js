@@ -136,7 +136,7 @@ export function countTotalBlocks(blocks = []) {
  */
 export function serializeAst(blocks = []) {
   return blocks.map((b) => {
-    const inst = { type: b.type }
+    const inst = { type: b.type, id: b.id }
     if (b.type === 'REPEAT') {
       inst.count = b.count ?? 2
       inst.body = serializeAst(b.body || [])

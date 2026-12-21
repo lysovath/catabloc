@@ -62,6 +62,7 @@ export type BlockType =
   | 'WHILE';
 
 export interface BlockInstruction {
+  id?: string;
   type: BlockType;
   count?: number; // for REPEAT
   condition?: ConditionType; // for IF, IF_ELSE, WHILE
@@ -74,6 +75,7 @@ export interface BlockInstruction {
 export interface SimulationStepTrace {
   step: number;
   action: string;
+  blockId?: string;
   x: number;
   y: number;
   direction: Direction;

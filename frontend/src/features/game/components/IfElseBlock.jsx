@@ -13,6 +13,7 @@ export default function IfElseBlock({
   parentId = null,
   branch = null,
   isActive = false,
+  isExecuted = false,
   isDraggingActive = false,
   onMoveUp,
   onMoveDown,
@@ -61,15 +62,17 @@ export default function IfElseBlock({
       onDragEnd={handleDragEnd}
       className={`group border-2 border-black rounded-md shadow-[3px_3px_0px_#000] bg-rose-600 text-white select-none transition-all ${
         isActive
-          ? 'ring-4 ring-purple-300 scale-[1.01] shadow-[0_0_15px_rgba(168,85,247,0.8)] z-10'
+          ? 'block-execution-current z-10'
+          : isExecuted
+          ? 'block-execution-complete'
           : ''
       }`}
     >
       {/* Top Header: IF [ condition ] THEN */}
-      <div className="flex items-center justify-between px-3 py-2 bg-rose-600 rounded-t-sm">
+      <div className="execution-row flex items-center justify-between px-3 py-2 bg-rose-600 rounded-t-sm">
         <div className="flex items-center gap-2 flex-wrap">
           <span
-            className="text-white/40 group-hover:text-white/90 font-mono text-sm leading-none cursor-grab"
+            className="block-grip text-white/40 group-hover:text-white/90 font-mono text-sm leading-none cursor-grab"
             title="Drag if-else container"
           >
             ⠿

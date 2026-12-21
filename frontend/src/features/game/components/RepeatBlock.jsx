@@ -12,6 +12,7 @@ export default function RepeatBlock({
   parentId = null,
   branch = null,
   isActive = false,
+  isExecuted = false,
   isDraggingActive = false,
   onMoveUp,
   onMoveDown,
@@ -59,15 +60,17 @@ export default function RepeatBlock({
       onDragEnd={handleDragEnd}
       className={`group border-2 border-black rounded-md shadow-[3px_3px_0px_#000] bg-amber-400 text-black select-none transition-all ${
         isActive
-          ? 'ring-4 ring-yellow-300 scale-[1.01] shadow-[0_0_15px_rgba(234,179,8,0.8)] z-10'
+          ? 'block-execution-current z-10'
+          : isExecuted
+          ? 'block-execution-complete'
           : ''
       }`}
     >
       {/* Header bar */}
-      <div className="flex items-center justify-between px-3 py-2 bg-amber-400 rounded-t-sm">
+      <div className="execution-row flex items-center justify-between px-3 py-2 bg-amber-400 rounded-t-sm">
         <div className="flex items-center gap-2">
           <span
-            className="text-black/40 group-hover:text-black/80 font-mono text-sm leading-none cursor-grab"
+            className="block-grip text-black/40 group-hover:text-black/80 font-mono text-sm leading-none cursor-grab"
             title="Drag loop container"
           >
             ⠿
