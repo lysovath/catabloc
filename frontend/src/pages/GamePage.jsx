@@ -194,6 +194,7 @@ function GameArena({ level, isAuthenticated }) {
         speed={speed}
         currentStep={currentStepIndex}
         totalSteps={traces.length > 0 ? traces.length - 1 : 0}
+        onBack={() => navigate('/levels')}
         onRun={runSimulation}
         onPause={pause}
         onResume={resume}

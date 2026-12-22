@@ -9,6 +9,7 @@ export default function GameHUD({
   speed = 1,
   currentStep = 0,
   totalSteps = 0,
+  onBack,
   onRun,
   onPause,
   onResume,
@@ -28,6 +29,15 @@ export default function GameHUD({
     >
       {/* Left: Level Title & Chapter Info */}
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to level selection"
+          title="Back to levels"
+          className="shrink-0 px-2.5 py-2 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-black border-2 border-black rounded-md font-retro text-xs font-bold shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+        >
+          ← LEVELS
+        </button>
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-retro text-sm md:text-base font-bold text-black dark:text-white tracking-wide">
@@ -126,7 +136,7 @@ export default function GameHUD({
           <button
             type="button"
             onClick={onReset}
-            className="px-4 py-1.5 bg-brand-blue hover:bg-brand-blue-hover active:bg-brand-blue-shadow text-white border-2 border-black rounded-md font-retro text-xs font-bold shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
+            className="px-5 py-1.5 bg-brand-blue hover:bg-brand-blue-hover active:bg-brand-blue-shadow text-white border-2 border-black rounded-md font-retro text-xs font-bold shadow-[3px_3px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
           >
             ↺ RESET
           </button>
@@ -147,7 +157,7 @@ export default function GameHUD({
             type="button"
             onClick={onReset}
             title="Reset to start position"
-            className="p-1.5 bg-gray-100 hover:bg-rose-100 text-gray-700 hover:text-rose-700 border-2 border-black rounded-md font-retro text-xs font-bold shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+            className="px-3 py-1.5 bg-gray-100 hover:bg-rose-100 text-gray-700 hover:text-rose-700 border-2 border-black rounded-md font-retro text-xs font-bold shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
           >
             ↺
           </button>
