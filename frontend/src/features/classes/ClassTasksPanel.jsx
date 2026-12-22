@@ -40,8 +40,7 @@ function normalizeTaskLevel(level) {
   }
 }
 
-export default function ClassTasksPanel({ classroom }) {
-  const [isOpen, setIsOpen] = useState(false)
+export default function ClassTasksPanel({ classroom, onClose }) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
   const [expandedTaskId, setExpandedTaskId] = useState(null)
@@ -51,115 +50,168 @@ export default function ClassTasksPanel({ classroom }) {
     data: tasks = [],
     isLoading,
     error,
-  } = useGetClassTasksQuery(
-    { classId: classroom.id },
-    { skip: !isOpen },
-  )
+  } = useGetClassTasksQuery({ classId: classroom.id })
+
+  const hasNestedModal = isCreateModalOpen || Boolean(editingTask)
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
+  useEffect(() => {
+    if (hasNestedModal) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [hasNestedModal, onClose])
 
   return (
-    <div className="mt-4 border-t border-gray-200 pt-4">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={`tasks-${classroom.id}`}
-        onClick={() => setIsOpen((open) => !open)}
-        className="text-sm font-semibold text-brand-blue underline"
+    <>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`tasks-modal-title-${classroom.id}`}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
       >
-        {isOpen ? 'Hide tasks' : `Show tasks (${classroom.taskCount})`}
-      </button>
+        <div
+          className="fixed inset-0"
+          onClick={onClose}
+          aria-hidden="true"
+        />
 
-      {isOpen && (
-        <section id={`tasks-${classroom.id}`} className="mt-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-              Classroom Tasks
-            </p>
+        <div className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border-2 border-black bg-white shadow-[8px_8px_0px_#000]">
+          <header className="flex items-start justify-between gap-4 border-b-2 border-black bg-brand-blue px-5 py-4 text-white rounded-t-[10px]">
+            <div>
+              <h2
+                id={`tasks-modal-title-${classroom.id}`}
+                className="font-retro text-sm sm:text-base font-bold uppercase"
+              >
+                Tasks ({classroom.taskCount})
+              </h2>
+              <p className="mt-1 text-xs text-white/90">{classroom.name}</p>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                setNotice('')
-                setIsCreateModalOpen(true)
-              }}
-              className="rounded-md border-2 border-black bg-brand-blue px-3 py-1.5 font-retro text-[10px] font-bold text-white shadow-[2px_2px_0px_#000]"
+              onClick={onClose}
+              aria-label="Close tasks popup"
+              className="flex h-8 w-8 items-center justify-center rounded border-2 border-black bg-white font-bold text-black hover:bg-gray-100"
             >
-              + NEW TASK
+              ✕
             </button>
+          </header>
+
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+                Classroom Tasks
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice('')
+                  setIsCreateModalOpen(true)
+                }}
+                className="rounded-md border-2 border-black bg-yellow-400 px-3 py-1.5 font-retro text-[10px] font-bold text-black shadow-[2px_2px_0px_#000] hover:bg-yellow-300"
+              >
+                + NEW TASK
+              </button>
+            </div>
+
+            {notice && (
+              <p role="status" className="rounded border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                {notice}
+              </p>
+            )}
+
+            {isLoading && (
+              <p role="status" className="text-sm text-gray-600">Loading tasks...</p>
+            )}
+            {error && (
+              <p role="alert" className="rounded border border-red-600 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error.message}
+              </p>
+            )}
+            {!isLoading && !error && tasks.length === 0 && (
+              <p className="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-600">
+                No tasks have been created for this class yet.
+              </p>
+            )}
+
+            {!isLoading && !error && tasks.length > 0 && (
+              <ul className="space-y-3">
+                {tasks.map((task) => {
+                  const isExpanded = expandedTaskId === task.id
+                  return (
+                    <li key={task.id} className="rounded-lg border-2 border-black bg-white p-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-retro text-xs font-bold">{task.title}</h4>
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-retro text-[9px] font-bold ${
+                                task.isAssigned
+                                  ? 'border-emerald-700 bg-emerald-100 text-emerald-800'
+                                  : 'border-amber-700 bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {task.isAssigned ? 'ASSIGNED' : 'DRAFT'}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-gray-600">
+                            {task.weekNumber ? `Week ${task.weekNumber} · ` : ''}
+                            Due: {formatDateTime(task.dueDate, 'No deadline')}
+                            {' · '}
+                            {task.totalLevels} {task.totalLevels === 1 ? 'level' : 'levels'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 self-start">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNotice('')
+                              setEditingTask(task)
+                            }}
+                            className="text-xs font-semibold text-black underline whitespace-nowrap hover:text-brand-blue"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`task-detail-${task.id}`}
+                            onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
+                            className="text-xs font-semibold text-brand-blue underline whitespace-nowrap"
+                          >
+                            {isExpanded ? 'Hide details' : 'View details'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && <TeacherTaskDetails taskId={task.id} />}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </div>
 
-          {notice && (
-            <p role="status" className="rounded border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              {notice}
-            </p>
-          )}
-
-          {isLoading && (
-            <p role="status" className="text-sm text-gray-600">Loading tasks...</p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-red-700">{error.message}</p>
-          )}
-          {!isLoading && !error && tasks.length === 0 && (
-            <p className="text-sm text-gray-600">No tasks have been created for this class yet.</p>
-          )}
-
-          {tasks.length > 0 && (
-            <ul className="space-y-3">
-              {tasks.map((task) => {
-                const isExpanded = expandedTaskId === task.id
-                return (
-                  <li key={task.id} className="rounded-lg border border-gray-300 bg-white p-3">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-retro text-xs font-bold">{task.title}</h4>
-                          <span
-                            className={`rounded border px-1.5 py-0.5 font-retro text-[9px] font-bold ${
-                              task.isAssigned
-                                ? 'border-emerald-700 bg-emerald-100 text-emerald-800'
-                                : 'border-amber-700 bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {task.isAssigned ? 'ASSIGNED' : 'DRAFT'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-gray-600">
-                          {task.weekNumber ? `Week ${task.weekNumber} · ` : ''}
-                          Due: {formatDateTime(task.dueDate, 'No deadline')}
-                          {' · '}
-                          {task.totalLevels} {task.totalLevels === 1 ? 'level' : 'levels'}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3 self-start">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotice('')
-                            setEditingTask(task)
-                          }}
-                          className="text-xs font-semibold text-black underline whitespace-nowrap hover:text-brand-blue"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-controls={`task-detail-${task.id}`}
-                          onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
-                          className="text-xs font-semibold text-brand-blue underline whitespace-nowrap"
-                        >
-                          {isExpanded ? 'Hide details' : 'View details'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isExpanded && <TeacherTaskDetails taskId={task.id} />}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      )}
+          <footer className="flex items-center justify-end border-t-2 border-gray-200 bg-gray-50 px-5 py-3 rounded-b-[10px]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border-2 border-black bg-white px-4 py-2 font-retro text-[10px] font-bold text-black hover:bg-gray-100"
+            >
+              CLOSE
+            </button>
+          </footer>
+        </div>
+      </div>
 
       {isCreateModalOpen && (
         <TaskFormModal
@@ -183,7 +235,7 @@ export default function ClassTasksPanel({ classroom }) {
           }}
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -400,7 +452,7 @@ function TaskFormModal({ classroom, initialTask = null, onClose, onSaved }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`task-form-title-${classroom.id}`}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
       >
         <div
           className="fixed inset-0"
@@ -667,7 +719,7 @@ function LevelPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="level-picker-title"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
     >
       <div
         className="fixed inset-0"
