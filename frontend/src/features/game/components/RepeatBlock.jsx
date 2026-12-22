@@ -177,6 +177,7 @@ export default function RepeatBlock({
               branch="body"
               isDraggingActive={isDraggingActive}
               variant="append"
+              hideIdleLabel
             />
           </div>
         )}

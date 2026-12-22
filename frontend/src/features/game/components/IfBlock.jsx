@@ -169,6 +169,7 @@ export default function IfBlock({
               branch="thenBody"
               isDraggingActive={isDraggingActive}
               variant="append"
+              hideIdleLabel
             />
           </div>
         )}
