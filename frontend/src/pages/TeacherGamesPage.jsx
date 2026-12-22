@@ -15,6 +15,7 @@ import {
   PALETTE_TOOLS,
   INITIAL_LEVEL_FORM,
 } from '../constants/levelEditor'
+import { resizeLevelGrid } from './levelEditorUtils'
 
 export default function TeacherGamesPage() {
   const { user } = useAuth()
@@ -210,31 +211,7 @@ export default function TeacherGamesPage() {
     setFormData((prev) => {
       const newWidth = dimension === 'gridWidth' ? num : prev.gridWidth
       const newHeight = dimension === 'gridHeight' ? num : prev.gridHeight
-
-      const newStart = {
-        ...prev.startConfig,
-        x: Math.min(prev.startConfig.x, newWidth - 1),
-        y: Math.min(prev.startConfig.y, newHeight - 1),
-      }
-      let newGoal = {
-        x: Math.min(prev.goalConfig.x, newWidth - 1),
-        y: Math.min(prev.goalConfig.y, newHeight - 1),
-      }
-      if (newGoal.x === newStart.x && newGoal.y === newStart.y) {
-        newGoal = { x: Math.max(0, newWidth - 1), y: Math.max(0, newHeight - 1) }
-      }
-
-      const filteredObstacles = prev.obstacles.filter((o) => o.x < newWidth && o.y < newHeight)
-      const filteredCollectibles = prev.collectibles.filter((c) => c.x < newWidth && c.y < newHeight)
-
-      return {
-        ...prev,
-        [dimension]: num,
-        startConfig: newStart,
-        goalConfig: newGoal,
-        obstacles: filteredObstacles,
-        collectibles: filteredCollectibles,
-      }
+      return resizeLevelGrid(prev, newWidth, newHeight)
     })
   }
 
