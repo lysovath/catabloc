@@ -61,7 +61,7 @@ export class AiController {
       properties: {
         reply: {
           type: 'string',
-          example: 'Meow! 🐾 Your Repeat loop executes 4 times, but the water hazard is only 2 tiles ahead. How many steps should the loop run instead?',
+          example: 'Your repeat loop runs 4 times, but the water tile is 2 steps ahead. How many times should it repeat instead?',
         },
         provider: { type: 'string', example: 'gemini' },
         history: {
@@ -84,16 +84,44 @@ export class AiController {
     return this.aiService.chat(dto, user?.id);
   }
 
+  @Get('chat/suggestions')
+  @ApiOperation({
+    summary: 'Get quick-start suggested messages for the AI chatbot',
+    description: 'Returns up to 3 ready-to-click starter prompts so students can start chatting without typing.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of 3 suggested starter prompts',
+    schema: {
+      type: 'object',
+      properties: {
+        suggestions: {
+          type: 'array',
+          maxItems: 3,
+          items: { type: 'string' },
+          example: [
+            'What can you help me with?',
+            'How do the blocks and game flow work?',
+            'Check my current blocks',
+          ],
+        },
+      },
+    },
+  })
+  getChatSuggestions() {
+    return { suggestions: this.aiService.getChatSuggestions() };
+  }
+
   @Get('chat/history/:levelId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Get stored AI chat history for a level',
-    description: 'Returns up to the 5 most recent saved messages between the logged-in student and AI Cat Tutor for the given level.',
+    description: 'Returns up to the 5 most recent saved messages between the logged-in student and AI Tutor for the given level, along with up to 3 suggested starter messages.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Recent chat messages ordered from oldest to newest (max 5)',
+    description: 'Recent chat messages ordered from oldest to newest (max 5) plus suggested prompts (max 3)',
     schema: {
       type: 'object',
       properties: {
@@ -110,6 +138,16 @@ export class AiController {
             },
           },
         },
+        suggestions: {
+          type: 'array',
+          maxItems: 3,
+          items: { type: 'string' },
+          example: [
+            'What can you help me with?',
+            'How do the blocks and game flow work?',
+            'Check my current blocks',
+          ],
+        },
       },
     },
   })
@@ -118,7 +156,11 @@ export class AiController {
     @CurrentUser() user: SanitizedUser,
   ) {
     const messages = await this.aiService.getChatHistory(user.id, levelId);
-    return { levelId, messages };
+    return {
+      levelId,
+      messages,
+      suggestions: this.aiService.getChatSuggestions(),
+    };
   }
 
   @Delete('chat/history/:levelId')

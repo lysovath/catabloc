@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import catSprite from '../../../assets/catabloc-logo.svg'
 import { useAuth } from '../../auth'
-import { useGetAiChatHistoryQuery, useSendAiChatMessageMutation } from '../../../services/api'
+import {
+  useGetAiChatHistoryQuery,
+  useGetAiChatSuggestionsQuery,
+  useSendAiChatMessageMutation,
+} from '../../../services/api'
 import { serializeAst } from './astUtils'
 
 const MAX_MESSAGE_LENGTH = 500
+const DEFAULT_SUGGESTIONS = [
+  'What can you help me with?',
+  'How do the blocks and game flow work?',
+  'Check my current blocks',
+]
 
 export default function CatTutorButton({
   level,
@@ -20,6 +29,9 @@ export default function CatTutorButton({
   } = useGetAiChatHistoryQuery(levelId, { skip: !canLoadHistory })
   const [sendMessage, { isLoading: isSending }] = useSendAiChatMessageMutation()
   const [isOpen, setIsOpen] = useState(false)
+  const { data: suggestionsData } = useGetAiChatSuggestionsQuery(undefined, {
+    skip: !isOpen || Boolean(chatHistory?.suggestions?.length),
+  })
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState([])
   const [errorMessage, setErrorMessage] = useState(null)
@@ -30,6 +42,14 @@ export default function CatTutorButton({
     [chatHistory],
   )
   const displayedMessages = messages.length > 0 ? messages : savedMessages
+  const suggestedMessages = useMemo(() => {
+    const source = chatHistory?.suggestions?.length
+      ? chatHistory.suggestions
+      : suggestionsData?.suggestions?.length
+        ? suggestionsData.suggestions
+        : DEFAULT_SUGGESTIONS
+    return source.slice(0, 3)
+  }, [chatHistory, suggestionsData])
 
   useEffect(() => {
     if (isOpen) {
@@ -37,9 +57,8 @@ export default function CatTutorButton({
     }
   }, [isOpen, isSending, displayedMessages])
 
-  const handleSend = async (event) => {
-    event.preventDefault()
-    const content = draft.trim()
+  const sendChatText = async (rawText) => {
+    const content = rawText.trim()
     if (!content || isSending) return
 
     const nextMessages = [...displayedMessages, { role: 'user', content }]
@@ -72,12 +91,17 @@ export default function CatTutorButton({
       setMessages((previous) => [...previous, { role: 'assistant', content: response.reply }])
     } catch (error) {
       console.error('Cat tutor chat error:', error)
-      setErrorMessage(error?.message || 'The cat tutor could not reply. Please try again.')
+      setErrorMessage(error?.message || 'The AI tutor could not reply. Please try again.')
     }
   }
 
+  const handleSend = async (event) => {
+    event.preventDefault()
+    await sendChatText(draft)
+  }
+
   const greeting =
-    'Meow! Ask me about this level, your blocks, or programming concepts.'
+    'Ask me about this level, your blocks, or how the game works.'
 
   return (
     <div className="fixed bottom-4 right-4 z-[60] h-14 w-14">
@@ -133,6 +157,20 @@ export default function CatTutorButton({
               </p>
             )}
             <div ref={messagesEndRef} />
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 border-t border-gray-200 bg-gray-50 px-2 py-2">
+            {suggestedMessages.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                disabled={isSending}
+                onClick={() => sendChatText(suggestion)}
+                className="rounded-full border border-black/40 bg-white px-2.5 py-1 text-left text-xs font-medium text-black shadow-[1px_1px_0_#000] transition-colors hover:bg-brand-pink/40 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {suggestion}
+              </button>
+            ))}
           </div>
 
           <form onSubmit={handleSend} className="flex gap-2 border-t border-gray-200 p-2">
