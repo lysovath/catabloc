@@ -18,7 +18,16 @@ export const aiApi = baseApi.injectEndpoints({
       transformErrorResponse: (res) => toApiError(res, 'Failed to load chat history'),
     }),
 
+    getAiChatSuggestions: builder.query({
+      query: () => '/ai/chat/suggestions',
+      transformErrorResponse: (res) => toApiError(res, 'Failed to load chat suggestions'),
+    }),
+
   }),
 })
 
-export const { useSendAiChatMessageMutation, useGetAiChatHistoryQuery } = aiApi
+export const {
+  useSendAiChatMessageMutation,
+  useGetAiChatHistoryQuery,
+  useGetAiChatSuggestionsQuery,
+} = aiApi
