@@ -30,6 +30,7 @@ export {
   aiApi,
   useSendAiChatMessageMutation,
   useGetAiChatHistoryQuery,
+  useGetAiChatSuggestionsQuery,
 } from './aiApi'
 export {
   classesApi,
@@ -37,6 +38,9 @@ export {
   useCreateClassMutation,
   useGetClassDetailsQuery,
   useGetClassTasksQuery,
+  useCreateClassTaskMutation,
+  useUpdateClassTaskMutation,
+  useGetTaskDetailsQuery,
   useGetClassInvitationsQuery,
   useCreateClassInvitationMutation,
   useRevokeClassInvitationMutation,

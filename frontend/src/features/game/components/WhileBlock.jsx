@@ -169,6 +169,7 @@ export default function WhileBlock({
               branch="body"
               isDraggingActive={isDraggingActive}
               variant="append"
+              hideIdleLabel
             />
           </div>
         )}

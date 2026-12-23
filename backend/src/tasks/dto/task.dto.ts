@@ -1,5 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Difficulty, LevelStatus } from '@prisma/client';
 import { TaskStatus, TaskStatusFilter } from './task-status.enum.js';
 
@@ -172,4 +185,264 @@ export class TaskDetailResponseDto {
 
   @ApiProperty({ type: [TaskLevelDetailDto], description: 'List of assigned levels in this task' })
   levels!: TaskLevelDetailDto[];
+}
+
+export class TaskLevelInputDto {
+  @ApiProperty({
+    example: 42,
+    description: 'Level ID to attach to the task',
+    minimum: 1,
+  })
+  @IsInt({ message: 'levelId must be an integer' })
+  @Min(1, { message: 'levelId must be at least 1' })
+  levelId!: number;
+
+  @ApiPropertyOptional({
+    example: 0,
+    description:
+      'Display sequence order within the task (defaults to array index if omitted)',
+    minimum: 0,
+  })
+  @IsOptional()
+  @IsInt({ message: 'order must be an integer' })
+  @Min(0, { message: 'order must be at least 0' })
+  order?: number;
+}
+
+export class CreateTaskDto {
+  @ApiProperty({
+    example: 'Week 2: Conditionals & Loops',
+    description: 'Task title',
+    maxLength: 150,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString({ message: 'title must be a string' })
+  @IsNotEmpty({ message: 'title should not be empty' })
+  @MaxLength(150, { message: 'title cannot exceed 150 characters' })
+  title!: string;
+
+  @ApiPropertyOptional({
+    example: 'Complete the loops challenge set before Friday',
+    nullable: true,
+    description: 'Optional task description',
+    maxLength: 1000,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'description must be a string' })
+  @MaxLength(1000, { message: 'description cannot exceed 1000 characters' })
+  description?: string | null;
+
+  @ApiPropertyOptional({
+    example: 2,
+    nullable: true,
+    description: 'Optional week number',
+    minimum: 1,
+  })
+  @IsOptional()
+  @IsInt({ message: 'weekNumber must be an integer' })
+  @Min(1, { message: 'weekNumber must be at least 1' })
+  weekNumber?: number | null;
+
+  @ApiPropertyOptional({
+    example: '2027-01-15T23:59:59.000Z',
+    nullable: true,
+    description:
+      'Optional ISO-8601 due date timestamp (must be in the future when provided)',
+  })
+  @IsOptional()
+  @IsDateString(
+    {},
+    { message: 'dueDate must be a valid ISO-8601 date string' },
+  )
+  dueDate?: string | null;
+
+  @ApiPropertyOptional({
+    example: true,
+    default: true,
+    description:
+      'Whether to assign the task immediately. Defaults to true (setting assignedAt to now); pass false to save as a draft.',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'isAssigned must be a boolean' })
+  isAssigned?: boolean;
+
+  @ApiPropertyOptional({
+    type: [TaskLevelInputDto],
+    description:
+      'Optional ordered list of levels to attach to this task. Teachers can attach published official levels or their own levels; admins can attach any level.',
+  })
+  @IsOptional()
+  @IsArray({ message: 'levels must be an array' })
+  @ValidateNested({ each: true })
+  @Type(() => TaskLevelInputDto)
+  levels?: TaskLevelInputDto[];
+}
+
+export class UpdateTaskDto {
+  @ApiPropertyOptional({
+    example: 'Week 2: Loops Mastery',
+    description: 'Updated task title',
+    maxLength: 150,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'title must be a string' })
+  @IsNotEmpty({ message: 'title should not be empty' })
+  @MaxLength(150, { message: 'title cannot exceed 150 characters' })
+  title?: string;
+
+  @ApiPropertyOptional({
+    example: 'Updated instructions for this week',
+    nullable: true,
+    description: 'Updated task description (pass null to clear)',
+    maxLength: 1000,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString({ message: 'description must be a string' })
+  @MaxLength(1000, { message: 'description cannot exceed 1000 characters' })
+  description?: string | null;
+
+  @ApiPropertyOptional({
+    example: 3,
+    nullable: true,
+    description: 'Updated week number (pass null to clear)',
+    minimum: 1,
+  })
+  @IsOptional()
+  @IsInt({ message: 'weekNumber must be an integer' })
+  @Min(1, { message: 'weekNumber must be at least 1' })
+  weekNumber?: number | null;
+
+  @ApiPropertyOptional({
+    example: '2027-01-20T23:59:59.000Z',
+    nullable: true,
+    description:
+      'Updated ISO-8601 due date timestamp (must be in the future if changed; pass null to clear)',
+  })
+  @IsOptional()
+  @IsDateString(
+    {},
+    { message: 'dueDate must be a valid ISO-8601 date string' },
+  )
+  dueDate?: string | null;
+
+  @ApiPropertyOptional({
+    example: true,
+    description:
+      'Updated assignment flag. Toggling false -> true sets assignedAt to now; true -> false clears assignedAt to null.',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'isAssigned must be a boolean' })
+  isAssigned?: boolean;
+
+  @ApiPropertyOptional({
+    type: [TaskLevelInputDto],
+    description:
+      'Replaces all attached levels atomically when provided (including empty array []). Omit to keep existing levels.',
+  })
+  @IsOptional()
+  @IsArray({ message: 'levels must be an array' })
+  @ValidateNested({ each: true })
+  @Type(() => TaskLevelInputDto)
+  levels?: TaskLevelInputDto[];
+}
+
+export class TeacherTaskLevelDto {
+  @ApiProperty({ example: 1, description: 'Task level mapping ID' })
+  id!: number;
+
+  @ApiProperty({ example: 42, description: 'Level ID' })
+  levelId!: number;
+
+  @ApiProperty({ example: 0, description: 'Level sequence order within the task' })
+  order!: number;
+
+  @ApiProperty({ example: 'Loop The Loop', description: 'Level title' })
+  title!: string;
+
+  @ApiProperty({ example: 'loop-the-loop', description: 'Level slug identifier' })
+  slug!: string;
+
+  @ApiProperty({ enum: Difficulty, example: Difficulty.BEGINNER, description: 'Level difficulty' })
+  difficulty!: Difficulty;
+
+  @ApiProperty({ example: 50, description: 'XP awarded on level completion' })
+  rewardXp!: number;
+
+  @ApiProperty({ example: true, description: 'Whether the level is an official campaign level' })
+  isOfficial!: boolean;
+
+  @ApiProperty({ example: true, description: 'Whether the level is published' })
+  isPublished!: boolean;
+}
+
+export class TeacherTaskResponseDto {
+  @ApiProperty({ example: 12, description: 'Task ID' })
+  id!: number;
+
+  @ApiProperty({ example: 'Week 2: Conditionals & Loops', description: 'Task title' })
+  title!: string;
+
+  @ApiPropertyOptional({
+    example: 'Complete the loops challenge set before Friday',
+    nullable: true,
+    description: 'Task description',
+  })
+  description!: string | null;
+
+  @ApiProperty({ example: 1, description: 'Class ID' })
+  classId!: number;
+
+  @ApiProperty({ example: 'Intro to Algorithms - Fall 2026', description: 'Class name' })
+  className!: string;
+
+  @ApiPropertyOptional({ example: 2, nullable: true, description: 'Week number' })
+  weekNumber!: number | null;
+
+  @ApiPropertyOptional({
+    example: '2027-01-15T23:59:59.000Z',
+    nullable: true,
+    description: 'Task due date',
+  })
+  dueDate!: Date | null;
+
+  @ApiProperty({ example: true, description: 'Whether the task is assigned to students' })
+  isAssigned!: boolean;
+
+  @ApiPropertyOptional({
+    example: '2026-12-21T03:00:00.000Z',
+    nullable: true,
+    description: 'Timestamp when the task was assigned',
+  })
+  assignedAt!: Date | null;
+
+  @ApiProperty({ example: 2, description: 'Total number of levels attached to this task' })
+  totalLevels!: number;
+
+  @ApiProperty({ type: [TeacherTaskLevelDto], description: 'Ordered list of attached levels' })
+  levels!: TeacherTaskLevelDto[];
+
+  @ApiProperty({ example: '2026-12-21T03:00:00.000Z', description: 'Creation timestamp' })
+  createdAt!: Date;
+
+  @ApiProperty({ example: '2026-12-21T03:00:00.000Z', description: 'Last update timestamp' })
+  updatedAt!: Date;
+}
+
+export class DeleteTaskResponseDto {
+  @ApiProperty({ example: true, description: 'Deletion confirmation flag' })
+  deleted!: boolean;
+
+  @ApiProperty({ example: 12, description: 'Deleted task ID' })
+  id!: number;
 }

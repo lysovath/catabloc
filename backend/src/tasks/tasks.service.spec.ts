@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TasksService } from './tasks.service.js';
-import { Difficulty, LevelStatus } from '@prisma/client';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Difficulty, LevelStatus, Role } from '@prisma/client';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { TaskStatus, TaskStatusFilter } from './dto/index.js';
 
 describe('TasksService', () => {
@@ -14,13 +18,24 @@ describe('TasksService', () => {
       findMany: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
     };
+    level: {
+      findMany: ReturnType<typeof vi.fn>;
+    };
     task: {
       findMany: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
+      delete: ReturnType<typeof vi.fn>;
+    };
+    taskLevel: {
+      deleteMany: ReturnType<typeof vi.fn>;
+      createMany: ReturnType<typeof vi.fn>;
     };
     userLevelProgress: {
       findMany: ReturnType<typeof vi.fn>;
     };
+    $transaction: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -32,13 +47,26 @@ describe('TasksService', () => {
         findMany: vi.fn(),
         findUnique: vi.fn(),
       },
+      level: {
+        findMany: vi.fn(),
+      },
       task: {
         findMany: vi.fn(),
         findUnique: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+      },
+      taskLevel: {
+        deleteMany: vi.fn(),
+        createMany: vi.fn(),
       },
       userLevelProgress: {
         findMany: vi.fn(),
       },
+      $transaction: vi.fn(async (cb: (tx: typeof prisma) => unknown) =>
+        cb(prisma),
+      ),
     };
 
     service = new TasksService(prisma as any);
@@ -297,6 +325,455 @@ describe('TasksService', () => {
       expect(result[0].id).toBe(1);
       expect(result[0].title).toBe('Task Due Soon');
       expect(result[0].status).toBe(TaskStatus.NOT_STARTED);
+    });
+  });
+
+  const makeTeacherTaskRecord = (overrides: Record<string, any> = {}) => {
+    const now = new Date('2026-12-21T03:00:00.000Z');
+    return {
+      id: 12,
+      title: 'Week 2: Loops',
+      description: 'Complete loop puzzles',
+      classId: 100,
+      class: { id: 100, name: 'Algorithms', teacherId: 2 },
+      weekNumber: 2,
+      dueDate: new Date(Date.now() + 86400000 * 7),
+      isAssigned: true,
+      assignedAt: now,
+      createdAt: now,
+      updatedAt: now,
+      taskLevels: [
+        {
+          id: 1,
+          taskId: 12,
+          levelId: 10,
+          order: 0,
+          level: {
+            id: 10,
+            title: 'Official Loop',
+            slug: 'official-loop',
+            difficulty: Difficulty.BEGINNER,
+            rewardXp: 50,
+            isOfficial: true,
+            isPublished: true,
+          },
+        },
+        {
+          id: 2,
+          taskId: 12,
+          levelId: 20,
+          order: 5,
+          level: {
+            id: 20,
+            title: 'Custom Draft',
+            slug: 'custom-draft',
+            difficulty: Difficulty.INTERMEDIATE,
+            rewardXp: 80,
+            isOfficial: false,
+            isPublished: false,
+          },
+        },
+      ],
+      ...overrides,
+    };
+  };
+
+  describe('createTask', () => {
+    it('should create an assigned task by default with official published and own levels', async () => {
+      const futureIso = new Date(Date.now() + 86400000 * 7).toISOString();
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.level.findMany.mockResolvedValue([
+        { id: 10, isOfficial: true, isPublished: true, creatorId: null },
+        { id: 20, isOfficial: false, isPublished: false, creatorId: 2 },
+      ]);
+      prisma.task.create.mockResolvedValue(makeTeacherTaskRecord());
+
+      const result = await service.createTask(2, Role.TEACHER, 100, {
+        title: '  Week 2: Loops  ',
+        description: '  Complete loop puzzles  ',
+        weekNumber: 2,
+        dueDate: futureIso,
+        levels: [{ levelId: 10 }, { levelId: 20, order: 5 }],
+      });
+
+      const createArg = prisma.task.create.mock.calls[0][0];
+      expect(createArg.data.title).toBe('Week 2: Loops');
+      expect(createArg.data.description).toBe('Complete loop puzzles');
+      expect(createArg.data.isAssigned).toBe(true);
+      expect(createArg.data.assignedAt).toBeInstanceOf(Date);
+      expect(createArg.data.taskLevels).toEqual({
+        create: [
+          { levelId: 10, order: 0 },
+          { levelId: 20, order: 5 },
+        ],
+      });
+      expect(result.className).toBe('Algorithms');
+      expect(result.totalLevels).toBe(2);
+      expect(result.levels[1]).toMatchObject({
+        levelId: 20,
+        order: 5,
+        isOfficial: false,
+        isPublished: false,
+      });
+    });
+
+    it('should create a draft task with assignedAt null and no levels', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.task.create.mockResolvedValue(
+        makeTeacherTaskRecord({
+          isAssigned: false,
+          assignedAt: null,
+          description: null,
+          weekNumber: null,
+          dueDate: null,
+          taskLevels: [],
+        }),
+      );
+
+      const result = await service.createTask(2, Role.TEACHER, 100, {
+        title: 'Draft Task',
+        isAssigned: false,
+      });
+
+      const createArg = prisma.task.create.mock.calls[0][0];
+      expect(createArg.data.isAssigned).toBe(false);
+      expect(createArg.data.assignedAt).toBeNull();
+      expect(createArg.data.taskLevels).toBeUndefined();
+      expect(prisma.level.findMany).not.toHaveBeenCalled();
+      expect(result.isAssigned).toBe(false);
+      expect(result.assignedAt).toBeNull();
+      expect(result.totalLevels).toBe(0);
+    });
+
+    it('should allow ADMIN to create a task in any class with any level', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.level.findMany.mockResolvedValue([
+        { id: 99, isOfficial: false, isPublished: false, creatorId: 77 },
+      ]);
+      prisma.task.create.mockResolvedValue(makeTeacherTaskRecord());
+
+      await expect(
+        service.createTask(1, Role.ADMIN, 100, {
+          title: 'Admin Task',
+          levels: [{ levelId: 99 }],
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('should throw NotFoundException if class does not exist', async () => {
+      prisma.class.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 999, { title: 'Test' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException if teacher does not own class', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 99 });
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, { title: 'Test' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw BadRequestException for past or invalid dueDate', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Past Due',
+          dueDate: new Date(Date.now() - 86400000).toISOString(),
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Bad Date',
+          dueDate: 'not-a-date',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException for duplicate levelIds', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Dupes',
+          levels: [{ levelId: 10 }, { levelId: 10, order: 1 }],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw NotFoundException if any referenced level does not exist', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.level.findMany.mockResolvedValue([
+        { id: 10, isOfficial: true, isPublished: true, creatorId: null },
+      ]);
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Missing Level',
+          levels: [{ levelId: 10 }, { levelId: 999 }],
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException for another teacher level or unpublished official level', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.level.findMany.mockResolvedValue([
+        { id: 30, isOfficial: false, isPublished: true, creatorId: 88 },
+      ]);
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Forbidden Custom',
+          levels: [{ levelId: 30 }],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      prisma.level.findMany.mockResolvedValue([
+        { id: 31, isOfficial: true, isPublished: false, creatorId: null },
+      ]);
+
+      await expect(
+        service.createTask(2, Role.TEACHER, 100, {
+          title: 'Forbidden Draft Official',
+          levels: [{ levelId: 31 }],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('getTeacherClassTasks', () => {
+    it('should return all tasks including drafts for owning teacher', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 2 });
+      prisma.task.findMany.mockResolvedValue([
+        makeTeacherTaskRecord({ id: 1, isAssigned: true }),
+        makeTeacherTaskRecord({ id: 2, isAssigned: false, assignedAt: null }),
+      ]);
+
+      const result = await service.getTeacherClassTasks(2, Role.TEACHER, 100);
+
+      expect(prisma.task.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { classId: 100 } }),
+      );
+      expect(result).toHaveLength(2);
+      expect(result[1].isAssigned).toBe(false);
+    });
+
+    it('should reject non-owning teacher and allow ADMIN', async () => {
+      prisma.class.findUnique.mockResolvedValue({ id: 100, teacherId: 99 });
+
+      await expect(
+        service.getTeacherClassTasks(2, Role.TEACHER, 100),
+      ).rejects.toThrow(ForbiddenException);
+
+      prisma.task.findMany.mockResolvedValue([]);
+      await expect(
+        service.getTeacherClassTasks(1, Role.ADMIN, 100),
+      ).resolves.toEqual([]);
+    });
+  });
+
+  describe('getTeacherTaskById', () => {
+    it('should return draft or assigned task for owning teacher and ADMIN', async () => {
+      prisma.task.findUnique.mockResolvedValue(
+        makeTeacherTaskRecord({ isAssigned: false, assignedAt: null }),
+      );
+
+      const teacherResult = await service.getTeacherTaskById(
+        2,
+        Role.TEACHER,
+        12,
+      );
+      expect(teacherResult.id).toBe(12);
+      expect(teacherResult.isAssigned).toBe(false);
+
+      const adminResult = await service.getTeacherTaskById(1, Role.ADMIN, 12);
+      expect(adminResult.id).toBe(12);
+    });
+
+    it('should throw NotFoundException or ForbiddenException appropriately', async () => {
+      prisma.task.findUnique.mockResolvedValue(null);
+      await expect(
+        service.getTeacherTaskById(2, Role.TEACHER, 999),
+      ).rejects.toThrow(NotFoundException);
+
+      prisma.task.findUnique.mockResolvedValue(
+        makeTeacherTaskRecord({ class: { id: 100, name: 'CS', teacherId: 9 } }),
+      );
+      await expect(
+        service.getTeacherTaskById(2, Role.TEACHER, 12),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('updateTask', () => {
+    it('should update metadata, clear nullable fields, and toggle assignedAt on false -> true', async () => {
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        classId: 100,
+        isAssigned: false,
+        assignedAt: null,
+        dueDate: null,
+        class: { teacherId: 2 },
+      });
+      prisma.task.update.mockResolvedValue(makeTeacherTaskRecord());
+
+      await service.updateTask(2, Role.TEACHER, 12, {
+        title: '  Updated Title  ',
+        description: null,
+        weekNumber: null,
+        dueDate: null,
+        isAssigned: true,
+      });
+
+      expect(prisma.taskLevel.deleteMany).not.toHaveBeenCalled();
+      const updateArg = prisma.task.update.mock.calls[0][0];
+      expect(updateArg.data.title).toBe('Updated Title');
+      expect(updateArg.data.description).toBeNull();
+      expect(updateArg.data.weekNumber).toBeNull();
+      expect(updateArg.data.dueDate).toBeNull();
+      expect(updateArg.data.isAssigned).toBe(true);
+      expect(updateArg.data.assignedAt).toBeInstanceOf(Date);
+    });
+
+    it('should clear assignedAt on true -> false and preserve it when unchanged', async () => {
+      const existingAssignedAt = new Date('2026-12-01T10:00:00.000Z');
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        classId: 100,
+        isAssigned: true,
+        assignedAt: existingAssignedAt,
+        dueDate: null,
+        class: { teacherId: 2 },
+      });
+      prisma.task.update.mockResolvedValue(
+        makeTeacherTaskRecord({ isAssigned: false, assignedAt: null }),
+      );
+
+      await service.updateTask(2, Role.TEACHER, 12, { isAssigned: false });
+      expect(prisma.task.update.mock.calls[0][0].data.assignedAt).toBeNull();
+
+      await service.updateTask(2, Role.TEACHER, 12, { isAssigned: true });
+      expect(
+        prisma.task.update.mock.calls[1][0].data.assignedAt,
+      ).toBeUndefined();
+    });
+
+    it('should allow keeping an unchanged past dueDate while rejecting a new past dueDate', async () => {
+      const pastDate = new Date(Date.now() - 86400000 * 2);
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        classId: 100,
+        isAssigned: true,
+        assignedAt: new Date(),
+        dueDate: pastDate,
+        class: { teacherId: 2 },
+      });
+      prisma.task.update.mockResolvedValue(
+        makeTeacherTaskRecord({ dueDate: pastDate }),
+      );
+
+      await expect(
+        service.updateTask(2, Role.TEACHER, 12, {
+          dueDate: pastDate.toISOString(),
+        }),
+      ).resolves.toBeDefined();
+
+      await expect(
+        service.updateTask(2, Role.TEACHER, 12, {
+          dueDate: new Date(Date.now() - 86400000).toISOString(),
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should atomically replace levels in a transaction including empty array', async () => {
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        classId: 100,
+        isAssigned: true,
+        assignedAt: new Date(),
+        dueDate: null,
+        class: { teacherId: 2 },
+      });
+      prisma.level.findMany.mockResolvedValue([
+        { id: 10, isOfficial: true, isPublished: true, creatorId: null },
+      ]);
+      prisma.task.update.mockResolvedValue(makeTeacherTaskRecord());
+
+      await service.updateTask(2, Role.TEACHER, 12, {
+        levels: [{ levelId: 10 }],
+      });
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.taskLevel.deleteMany).toHaveBeenCalledWith({
+        where: { taskId: 12 },
+      });
+      expect(prisma.taskLevel.createMany).toHaveBeenCalledWith({
+        data: [{ taskId: 12, levelId: 10, order: 0 }],
+      });
+
+      prisma.taskLevel.createMany.mockClear();
+      await service.updateTask(2, Role.TEACHER, 12, { levels: [] });
+      expect(prisma.taskLevel.deleteMany).toHaveBeenCalledTimes(2);
+      expect(prisma.taskLevel.createMany).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException or ForbiddenException for invalid access', async () => {
+      prisma.task.findUnique.mockResolvedValue(null);
+      await expect(
+        service.updateTask(2, Role.TEACHER, 999, { title: 'X' }),
+      ).rejects.toThrow(NotFoundException);
+
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        classId: 100,
+        isAssigned: true,
+        assignedAt: new Date(),
+        dueDate: null,
+        class: { teacherId: 99 },
+      });
+      await expect(
+        service.updateTask(2, Role.TEACHER, 12, { title: 'X' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('deleteTask', () => {
+    it('should delete a task and return confirmation payload', async () => {
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        class: { teacherId: 2 },
+      });
+      prisma.task.delete.mockResolvedValue({ id: 12 });
+
+      const result = await service.deleteTask(2, Role.TEACHER, 12);
+
+      expect(prisma.task.delete).toHaveBeenCalledWith({ where: { id: 12 } });
+      expect(result).toEqual({ deleted: true, id: 12 });
+    });
+
+    it('should allow ADMIN to delete any task and reject non-owning teacher', async () => {
+      prisma.task.findUnique.mockResolvedValue(null);
+      await expect(service.deleteTask(2, Role.TEACHER, 999)).rejects.toThrow(
+        NotFoundException,
+      );
+
+      prisma.task.findUnique.mockResolvedValue({
+        id: 12,
+        class: { teacherId: 99 },
+      });
+      await expect(service.deleteTask(2, Role.TEACHER, 12)).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      prisma.task.delete.mockResolvedValue({ id: 12 });
+      await expect(service.deleteTask(1, Role.ADMIN, 12)).resolves.toEqual({
+        deleted: true,
+        id: 12,
+      });
     });
   });
 });

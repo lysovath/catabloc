@@ -68,6 +68,7 @@ export const baseApi = createApi({
     'StudentDashboard',
     'Classes',
     'ClassInvitations',
+    'Tasks',
     'AiChatHistory',
   ],
   endpoints: () => ({}), // endpoints are injected from authApi.js / levelsApi.js

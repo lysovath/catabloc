@@ -169,6 +169,7 @@ export default function IfElseBlock({
               branch="thenBody"
               isDraggingActive={isDraggingActive}
               variant="append"
+              hideIdleLabel
             />
           </div>
         )}
@@ -213,6 +214,7 @@ export default function IfElseBlock({
               branch="elseBody"
               isDraggingActive={isDraggingActive}
               variant="append"
+              hideIdleLabel
             />
           </div>
         )}

@@ -255,3 +255,15 @@ This section records real runtime issues discovered during testing and why the b
   - On Windows, an already-running backend `node.exe` server process (such as `npm run start` or `npm run start:dev` in another terminal) keeps `query_engine-windows.dll.node` open and prevents Prisma from overwriting it.
 - **Resolution:**
   - Stop all running backend `node.exe` processes first (while keeping the frontend Vite server running if needed), run `npx prisma generate` from `backend/`, and then restart `npm run start:dev`.
+
+### 6.3 Update: Concise Human Tutor Tone, Game Flow Knowledge & Suggested Starter Messages
+
+- **Changes Made:**
+  1. **Concise Human Tutor Persona ([`ai.service.ts`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/backend/src/ai/ai.service.ts)):** Removed `"Meow!"` and cat roleplay from both `POST /ai/hint` and `POST /ai/chat` prompts, added a roleplay-prefix/emoji guard to `sanitizeOutput()`, and tightened output length so replies stay short and directly useful.
+  2. **Game Flow & Element Knowledge ([`ai.service.ts`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/backend/src/ai/ai.service.ts)):** Added Catabloc game flow (`Toolbox -> Workspace -> Run / Step / Reset -> Goal`, par stars/XP), block descriptions (`Step Forward`, `Turn`, `Jump`, `Repeat`, `While`, `If / If-Else`), map elements (`Walls`, `Water`, `Spikes`, `Ice`, `Keys/Doors`, `Collectibles`, `Goal`), and chatbot capability rules to the system instruction so the chatbot can explain how everything works and what it is for.
+  3. **Suggested Starter Messages (Max 3) ([`ai.controller.ts`](file:///C:/Users/ROG%20Zephyrus/Desktop/CATABLOC/catabloc/backend/src/ai/ai.controller.ts)):**
+     - Added public endpoint `GET /ai/chat/suggestions` returning `{ suggestions: string[] }` (max 3 items) for both guests and logged-in users:
+       1. `"What can you help me with?"`
+       2. `"How do the blocks and game flow work?"`
+       3. `"Check my current blocks"`
+     - Also included `suggestions` in the `GET /ai/chat/history/:levelId` response so the frontend can render the ready-to-click starter chips with zero extra requests when loading history.

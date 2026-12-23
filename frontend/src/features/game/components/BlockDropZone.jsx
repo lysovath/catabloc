@@ -13,6 +13,7 @@ export default function BlockDropZone({
   isContainerEmpty = false,
   isDraggingActive = false,
   variant = 'slot', // 'slot' | 'append'
+  hideIdleLabel = false,
   className = '',
 }) {
   const [isOver, setIsOver] = useState(false)
@@ -76,18 +77,24 @@ export default function BlockDropZone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`w-full py-3 px-4 border-2 border-dashed rounded-md flex items-center justify-center transition-all cursor-pointer select-none ${
+        className={`w-full border-2 border-dashed rounded-md flex items-center justify-center transition-all cursor-pointer select-none ${
+          hideIdleLabel && !isOver && !isDraggingActive ? 'h-2.5 my-0.5 p-0' : 'py-3 px-4'
+        } ${
           isOver
             ? 'border-amber-500 bg-amber-100 text-amber-950 scale-[1.01] shadow-[0_0_15px_rgba(245,158,11,0.6)] animate-pulse'
             : isDraggingActive
             ? 'border-brand-blue bg-blue-50/80 text-brand-blue border-solid shadow-[0_0_8px_rgba(12,2,221,0.3)] animate-pulse'
+            : hideIdleLabel
+            ? 'border-transparent bg-transparent hover:border-black/25 hover:bg-black/5'
             : 'border-black/25 bg-black/5 text-gray-400 hover:border-black/40 hover:bg-black/10 hover:text-gray-600'
         } ${className}`}
       >
-        <span className="font-retro text-[11px] font-bold tracking-wider flex items-center gap-1.5">
-          <span>{isOver ? '⬇' : '+'}</span>
-          <span>{isOver ? 'RELEASE TO INSERT AT END' : 'DROP HERE TO ADD BELOW'}</span>
-        </span>
+        {(isOver || isDraggingActive || !hideIdleLabel) && (
+          <span className="font-retro text-[11px] font-bold tracking-wider flex items-center gap-1.5">
+            <span>{isOver ? '⬇' : '+'}</span>
+            <span>{isOver ? 'RELEASE TO INSERT AT END' : 'DROP HERE TO ADD BELOW'}</span>
+          </span>
+        )}
       </div>
     )
   }

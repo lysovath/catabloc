@@ -40,7 +40,7 @@ export class RequestChatDto {
       { role: 'user', content: 'What does a Repeat block do?' },
       {
         role: 'assistant',
-        content: 'Meow! 🐾 A Repeat block loops the actions inside it multiple times without needing duplicate blocks!',
+        content: 'A Repeat block runs the actions inside it multiple times so you do not have to duplicate blocks.',
       },
       { role: 'user', content: 'Why did my cat hit the water at tile (2,3)?' },
     ],
