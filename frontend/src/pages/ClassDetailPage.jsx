@@ -1,7 +1,11 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Navbar, Footer, STUDENT_NAV_LINKS } from '../components/layout'
 import { useAuth } from '../features/auth'
-import { useGetClassDetailsQuery, useGetClassTasksQuery } from '../services/api'
+import {
+  useGetClassDetailsQuery,
+  useGetClassTasksQuery,
+  useGetTaskDetailsQuery,
+} from '../services/api'
 import { useState } from 'react'
 
 function formatDueDate(value) {
@@ -22,10 +26,10 @@ function statusStyle(status) {
 
 export default function ClassDetailPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const classId = Number(id)
   const [status, setStatus] = useState('ALL')
+  const [expandedTaskId, setExpandedTaskId] = useState(null)
   const studentNavLinks = user?.role === 'STUDENT' ? STUDENT_NAV_LINKS : undefined
 
   const {
@@ -120,49 +124,56 @@ export default function ClassDetailPage() {
 
               {tasks.length ? (
                 <div className="space-y-3">
-                  {tasks.map((task) => (
-                    <article
-                      key={task.id}
-                      className="border-2 border-black rounded-lg p-4 shadow-[3px_3px_0px_#000]"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-retro text-xs sm:text-sm font-bold">{task.title}</h3>
-                            <span className={`text-[9px] font-retro font-bold border px-2 py-0.5 rounded ${statusStyle(task.status)}`}>
-                              {task.status.replace('_', ' ')}
-                            </span>
+                  {tasks.map((task) => {
+                    const isExpanded = expandedTaskId === task.id
+                    return (
+                      <article
+                        key={task.id}
+                        className="border-2 border-black rounded-lg p-4 shadow-[3px_3px_0px_#000]"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-retro text-xs sm:text-sm font-bold">{task.title}</h3>
+                              <span className={`text-[9px] font-retro font-bold border px-2 py-0.5 rounded ${statusStyle(task.status)}`}>
+                                {task.status.replace('_', ' ')}
+                              </span>
+                            </div>
+                            {task.description && (
+                              <p className="text-xs text-gray-600 mt-2">{task.description}</p>
+                            )}
+                            <p className="text-[10px] text-gray-600 mt-2 font-retro font-bold">
+                              DUE: {formatDueDate(task.dueDate)}
+                            </p>
                           </div>
-                          {task.description && (
-                            <p className="text-xs text-gray-600 mt-2">{task.description}</p>
-                          )}
-                          <p className="text-[10px] text-gray-600 mt-2 font-retro font-bold">
-                            DUE: {formatDueDate(task.dueDate)}
-                          </p>
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`student-task-levels-${task.id}`}
+                            onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
+                            className="font-retro text-[10px] font-bold text-white bg-brand-blue border-2 border-black px-4 py-2 rounded shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none whitespace-nowrap"
+                          >
+                            {isExpanded ? 'HIDE LEVELS' : 'VIEW LEVELS'}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => navigate('/levels')}
-                          className="font-retro text-[10px] font-bold text-white bg-brand-blue border-2 border-black px-4 py-2 rounded shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none whitespace-nowrap"
-                        >
-                          OPEN LEVELS
-                        </button>
-                      </div>
 
-                      <div className="mt-4">
-                        <div className="flex justify-between text-[9px] font-retro font-bold mb-1">
-                          <span>{task.completedLevels}/{task.totalLevels} LEVELS</span>
-                          <span>{task.completionPercentage}%</span>
+                        <div className="mt-4">
+                          <div className="flex justify-between text-[9px] font-retro font-bold mb-1">
+                            <span>{task.completedLevels}/{task.totalLevels} LEVELS</span>
+                            <span>{task.completionPercentage}%</span>
+                          </div>
+                          <div className="w-full h-2.5 bg-gray-200 border-2 border-black rounded overflow-hidden">
+                            <div
+                              className="h-full bg-yellow-400 transition-all"
+                              style={{ width: `${task.completionPercentage}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="w-full h-2.5 bg-gray-200 border-2 border-black rounded overflow-hidden">
-                          <div
-                            className="h-full bg-yellow-400 transition-all"
-                            style={{ width: `${task.completionPercentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </article>
-                  ))}
+
+                        {isExpanded && <StudentTaskLevels taskId={task.id} />}
+                      </article>
+                    )
+                  })}
                 </div>
               ) : (
                 <div className="text-center py-10 border-2 border-dashed border-gray-300 rounded-lg">
@@ -176,6 +187,79 @@ export default function ClassDetailPage() {
       </main>
 
       <Footer />
+    </div>
+  )
+}
+
+function StudentTaskLevels({ taskId }) {
+  const { data: task, isLoading, error } = useGetTaskDetailsQuery(taskId)
+
+  return (
+    <div
+      id={`student-task-levels-${taskId}`}
+      className="mt-4 border-t-2 border-gray-100 pt-4 space-y-2"
+    >
+      {isLoading && (
+        <p role="status" className="text-xs font-retro font-bold text-gray-600">
+          Loading levels...
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs font-bold text-red-700">
+          {error.message}
+        </p>
+      )}
+      {!isLoading && !error && task?.levels?.length === 0 && (
+        <p className="text-xs text-gray-600">No levels attached to this task yet.</p>
+      )}
+      {!isLoading && !error && task?.levels?.length > 0 && (
+        <ol className="space-y-2">
+          {task.levels.map((level, index) => {
+            const progress = level.studentProgress
+            const progressStatus = progress?.status || 'NOT_STARTED'
+            const stars = progress?.stars ?? 0
+
+            return (
+              <li
+                key={level.id}
+                className="flex flex-col gap-2 rounded-md border-2 border-black bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-retro text-[10px] font-bold text-gray-500">
+                      #{index + 1}
+                    </span>
+                    <span className="font-retro text-xs font-bold text-black">
+                      {level.title}
+                    </span>
+                    <span
+                      className={`text-[9px] font-retro font-bold border px-1.5 py-0.5 rounded ${statusStyle(progressStatus)}`}
+                    >
+                      {progressStatus.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-gray-600">
+                    {level.difficulty} · +{level.rewardXp} XP
+                    {' · '}
+                    <span aria-label={`${stars} out of 3 stars`}>
+                      {'★'.repeat(stars)}{'☆'.repeat(Math.max(0, 3 - stars))}
+                    </span>
+                    {progress?.bestBlockCount != null
+                      ? ` · Best: ${progress.bestBlockCount} blocks`
+                      : ''}
+                  </p>
+                </div>
+                <Link
+                  to={`/game/${level.levelId}`}
+                  className="font-retro text-[10px] font-bold text-black bg-yellow-400 border-2 border-black px-3 py-1.5 rounded shadow-[2px_2px_0px_#000] whitespace-nowrap self-start sm:self-center"
+                >
+                  PLAY
+                </Link>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </div>
   )
 }
